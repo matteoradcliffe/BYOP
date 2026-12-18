@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block content %}
+<header class="page-head">
+  <div><p class="eyebrow">Safe local diagnostics</p><h1>System</h1><p>Configuration status without secrets, tokens, or sensitive paths.</p></div>
+  <div class="system-actions">
+    <a class="button-link quiet" href="/reminders">Reminders</a>
+    <a class="button-link quiet" href="/backup-status">Backup status</a>
+  </div>
+</header>
+
+<section class="metric-strip" aria-label="System summary">
+  <div><strong>{{ application_version }}</strong><span>application version</span></div>
+  <div><strong>{{ migration_version }}</strong><span>migration version</span></div>
+  <div><strong>{{ timezone }}</strong><span>timezone</span></div>
+  <div><strong>{{ 'Sample' if sample_mode else 'Local' }}</strong><span>runtime mode</span></div>
+</section>
+
+{% if calendar_monitor_enabled %}
+  <section class="panel" id="calendar-connection" aria-labelledby="calendar-connection-heading">
+    <h2 id="calendar-connection-heading">Calendar connection</h2>
+    <div data-calendar-repair{% if not calendar_grants_to_reconnect %} hidden{% endif %}>
+      {% if calendar_uses_windows_config %}
+        <p>Open PowerShell in the Personal Ops folder and load the dashboard’s settings.</p>
+        <p class="pre-wrap"><code>$env:PERSONAL_OPS_ENV_FILE = Join-Path $env:LOCALAPPDATA 'PersonalOps\.env'</code></p>
+      {% else %}
+        <p>Open a terminal in the Personal Ops folder with the same settings as the dashboard.</p>
+      {% endif %}
+      <p class="pre-wrap" data-calendar-read-steps{% if 'read' not in calendar_grants_to_reconnect %} hidden{% endif %}>Reconnect Calendar reading with <code>{{ calendar_reconnect_python }} main.py calendar auth</code>.</p>
+      <p class="pre-wrap" data-calendar-edit-steps{% if 'edit' not in calendar_grants_to_reconnect %} hidden{% endif %}>Reconnect Calendar editing with <code>{{ calendar_reconnect_python }} main.py calendar write-auth</code>.</p>
+      <p>Complete Google’s consent step. The alert clears after the next successful check.</p>
+    </div>
+    <p data-calendar-no-alert{% if calendar_grants_to_reconnect %} hidden{% endif %}>No reconnect alert. The dashboard checks saved Calendar grants in the background while it runs.</p>
+  </section>
+{% endif %}
+
+<div class="system-layout">
+  <section class="panel system-modules">
+    <div class="panel-head"><div><p class="eyebrow">Current configuration</p><h2>App services</h2></div></div>
+    <p class="section-intro">Calendar data runs in the background for Home, Daily, and reminders. Removed website features are omitted.</p>
+    <div class="system-card-grid">{% for module in modules %}
+      <article class="system-card">
+        <div><h3>{{ module.label }}</h3><p>{{ module.detail }}</p></div>
+        <span class="status-pill {{ 'on' if module.enabled else 'off' }}">{{ 'Enabled' if module.enabled else 'Disabled' }}</span>
+      </article>
+    {% endfor %}</div>
+  </section>
+
+  <section class="panel system-config">
+    <div class="panel-head"><div><p class="eyebrow">Non-sensitive values</p><h2>Safe configuration</h2></div></div>
+    <dl class="definition-list">
+      <div><dt>Database</dt><dd>{{ database_label }}</dd></div>
+      {% for label, value in safe_settings %}<div><dt>{{ label }}</dt><dd>{{ value }}</dd></div>{% endfor %}
+    </dl>
+    <p class="safe-note">Secret environment values, OAuth tokens, webhook URLs, and credential paths are intentionally omitted.</p>
+  </section>
+
+  <section class="panel system-readiness">
+    <div class="panel-head"><div><p class="eyebrow">Health check</p><h2>Readiness</h2></div></div>
+    <div class="readiness-grid">{% for group in readiness_groups %}
+      <section class="readiness-group">
+        <h3>{{ group.name }}</h3>
+        <div class="status-list">{% for check in group.checks %}
+          <div><strong>{{ check.name }}</strong><span class="status-dot {{ 'on' if check.status == 'OK' else 'off' }}">{{ 'Ready' if check.status == 'OK' else 'Not configured' }}</span><small>{{ check.message }}</small></div>
+        {% endfor %}</div>
+      </section>
+    {% endfor %}</div>
+  </section>
+</div>
+{% endblock %}

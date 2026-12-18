@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block content %}
+<header class="page-head"><div><h1>Backup status</h1></div></header>
+
+<div class="form-grid">
+<section class="panel" aria-labelledby="archive-title">
+  <h2 id="archive-title">Verified archive</h2>
+  {% if backup %}
+  <p class="pre-wrap"><strong>{{ backup.label }}</strong></p>
+  <p>Last verified <time datetime="{{ backup.verified_at.isoformat() }}">{{ verified_label }}</time></p>
+  {% if backup.current %}
+  <p>The local archive matches the verified file.</p>
+  {% else %}
+  <p>The local archive is unavailable or has changed. Verify it again to update this status.</p>
+  {% endif %}
+  {% else %}
+  <p>No archive verification has been recorded here yet. Creating or verifying an encrypted backup records the result.</p>
+  {% endif %}
+</section>
+
+<section class="panel" aria-labelledby="copy-title">
+  <h2 id="copy-title">Copy to another drive</h2>
+  {% if backup and backup.copied_at %}
+  <p>You confirmed a copy on <time datetime="{{ backup.copied_at.isoformat() }}">{{ copied_label }}</time>.</p>
+  {% else %}
+  <p>Copy status unknown.</p>
+  {% endif %}
+  {% if backup and backup.current %}
+  <p>Personal Ops checks the local archive. Confirm here after you copy it to another drive.</p>
+  <form method="post" action="/backup-status/copy">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <input type="hidden" name="verification_id" value="{{ backup.verification_id }}">
+    {% if backup.copied_at %}
+    <button type="submit" name="action" value="clear" class="quiet">Clear copy confirmation</button>
+    {% else %}
+    <button type="submit" name="action" value="confirm">I copied this backup</button>
+    {% endif %}
+  </form>
+  {% endif %}
+</section>
+</div>
+{% endblock %}

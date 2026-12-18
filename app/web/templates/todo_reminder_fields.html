@@ -1,0 +1,14 @@
+{% macro reminder_fields(choice='default', date='', time='') %}
+  <div class="todo-reminder-field" data-todo-reminder>
+    <label>Discord reminder <span>(optional)</span><select name="reminder_choice" data-reminder-choice>
+      {% for value, label in [('default', 'Default: 8 hours before / 9 AM'), ('none', 'No reminder'), ('1', '1 hour before'), ('2', '2 hours before'), ('8', '8 hours before'), ('24', '1 day before'), ('48', '2 days before'), ('custom', 'Choose an exact date and time')] %}
+      <option value="{{ value }}"{% if choice == value %} selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select></label>
+    <small>A due date enables the default reminder. Date-only reminders use 9 AM; lead times count back from then.</small>
+    <div class="todo-custom-reminder" data-custom-reminder>
+      <label>Reminder date<input type="text" name="reminder_date" value="{{ date }}" placeholder="MM/DD/YYYY" maxlength="10" autocomplete="off"></label>
+      <label>Reminder time<input type="text" name="reminder_time" value="{{ time }}" placeholder="9:00 AM" maxlength="12" autocomplete="off"></label>
+    </div>
+  </div>
+{% endmacro %}

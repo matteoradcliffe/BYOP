@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block content %}
+<header class="page-head"><div><h1>Weather settings</h1></div><a href="/">Back to Home</a></header>
+
+<div class="weather-settings">
+  <section class="panel" aria-labelledby="saved-city-title">
+    <h2 id="saved-city-title">Saved city</h2>
+    {% if saved_city %}
+    <p class="weather-saved-city">{{ saved_city.label }}</p>
+    <form method="post" action="/weather/city/clear">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <button type="submit" class="quiet">Remove saved city</button>
+    </form>
+    {% else %}<p class="weather-hint">Choose a city to show weather on Home.</p>{% endif %}
+  </section>
+
+  {% if weather_available %}
+  <section class="panel" aria-labelledby="city-search-title">
+    <h2 id="city-search-title">Find a city</h2>
+    <form method="post" action="/weather/search" class="weather-city-search stack-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <label for="city-query">City or postal code</label>
+      <input id="city-query" name="q" type="search" value="{{ city_query }}" minlength="2" maxlength="100" required autocomplete="off">
+      <button type="submit">Search</button>
+    </form>
+    {% if city_results %}
+    <ul class="weather-city-results" aria-label="Matching cities">
+      {% for city in city_results %}
+      <li>
+        <span>{{ city.label }}</span>
+        <form method="post" action="/weather/city">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <input type="hidden" name="city_id" value="{{ city.id }}">
+          <button type="submit" class="quiet" aria-label="Use {{ city.label }}">Use city</button>
+        </form>
+      </li>
+      {% endfor %}
+    </ul>
+    {% elif searched and not error %}
+    <p class="weather-hint" role="status">No matches. Try a different spelling or postal code.</p>
+    {% endif %}
+    <p class="weather-credit">City data by <a href="https://www.geonames.org/">GeoNames</a> through <a href="https://open-meteo.com/">Open-Meteo</a>.</p>
+  </section>
+  {% else %}
+  <p class="weather-status">Weather search is offline.</p>
+  {% endif %}
+</div>
+{% endblock %}

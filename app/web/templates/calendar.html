@@ -1,0 +1,174 @@
+{% extends "base.html" %}
+{% from "todo_connection.html" import todo_link with context %}
+
+{% macro event_details(event, day) %}
+<li class="calendar-event{% if event.all_day %} calendar-event-all-day{% endif %}"{% if event.link_key %} id="calendar-event-{{ day }}-{{ event.link_key }}"{% endif %}>
+  <details>
+    <summary>
+      <span class="calendar-event-time">{{ event.time }}</span>
+      <span class="calendar-event-title">{{ event.title }}</span>
+      {% if (linked_todos|default({})).get(event.link_key) %}<span class="todo-connection-status">Linked to-do</span>{% endif %}
+    </summary>
+    <div class="calendar-event-detail">
+      {% if event.schedule and event.schedule != event.time %}<p>{{ event.schedule }}</p>{% endif %}
+      {% if event.calendar_name or event.recurring %}
+      <p class="calendar-meta">{{ event.calendar_name }}{% if event.recurring %}{% if event.calendar_name %} · {% endif %}Repeats{% endif %}</p>
+      {% endif %}
+      {% if event.location %}<p>{{ event.location }}</p>{% endif %}
+      {% if event.description %}<p class="calendar-description">{{ event.description }}</p>{% endif %}
+      {% if calendar_editor_available and event.google_event %}
+      <div class="calendar-edit-links">
+        <a href="/calendar/edit/{{ event.link_key }}?date={{ day }}">{{ 'Edit this occurrence' if event.recurring else 'Edit event' }}</a>
+        {% if event.recurring %}<a href="/calendar/edit/{{ event.link_key }}?date={{ day }}&amp;series=1">Edit series</a>{% endif %}
+      </div>
+      {% endif %}
+      {% if event.url %}<a href="{{ event.url }}" rel="noopener noreferrer" target="_blank">Open in Google Calendar</a>{% endif %}
+      {% if event.link_key %}{{ todo_link('/connections/event', {'event_key': event.link_key, 'day': day}, event.link_key, event.title, allow_create=true) }}{% endif %}
+    </div>
+  </details>
+</li>
+{% endmacro %}
+
+{% block content %}
+<div class="calendar-page">
+  <header class="page-head calendar-head">
+    <div><h1>Calendar</h1></div>
+    <nav class="calendar-view-tabs" aria-label="Calendar views">
+      {% for option in views %}
+      <a href="{{ option.url }}"{% if option.name == view %} aria-current="page"{% endif %}>{{ option.label }}</a>
+      {% endfor %}
+      <a href="/week-planner">Smart Week Planner</a>
+    </nav>
+    {% if calendar_editor_available %}
+    <a class="button-link" href="/calendar/new?date={{ date_value }}{% if calendar_filter %}&amp;calendar={{ calendar_filter }}{% endif %}">Add event</a>
+    {% endif %}
+  </header>
+
+  <section class="calendar-period" aria-labelledby="calendar-period-title">
+    <h2 id="calendar-period-title">{{ period_label }}</h2>
+    <nav class="calendar-period-controls" aria-label="Calendar period">
+      {% if previous_url %}<a class="quiet calendar-arrow" href="{{ previous_url }}" aria-label="Previous period">‹</a>{% endif %}
+      <a class="quiet" href="{{ today_url }}">Today</a>
+      {% if next_url %}<a class="quiet calendar-arrow" href="{{ next_url }}" aria-label="Next period">›</a>{% endif %}
+    </nav>
+    <form class="calendar-date-form" method="get" action="/calendar">
+      <input type="hidden" name="view" value="{{ view }}">
+      {% if calendar_filter %}<input type="hidden" name="calendar" value="{{ calendar_filter }}">{% endif %}
+      <label for="calendar-date" class="sr-only">Go to date</label>
+      <input type="date" name="date" id="calendar-date" value="{{ date_value }}" required>
+      <button type="submit" class="quiet">Go</button>
+    </form>
+  </section>
+
+  <div class="calendar-sources">
+    {% if filters|length > 1 %}
+    <nav class="calendar-filters" aria-label="Calendars">
+      {% for filter in filters %}
+      <a href="{{ filter.url }}"{% if filter.active %} aria-current="true"{% endif %}>{{ filter.label }}</a>
+      {% endfor %}
+    </nav>
+    {% endif %}
+    {% if timezone_name %}<p class="calendar-meta calendar-zone">{{ timezone_name }}</p>{% endif %}
+  </div>
+
+  {% if calendar_limited and not calendar_error %}
+  <p class="calendar-limit calendar-meta" role="status">This view reached the event limit. Choose a shorter period to narrow the list.</p>
+  {% endif %}
+  {% if view == 'day' and focus_planner %}
+  <section id="calendar-focus" class="panel calendar-focus" aria-labelledby="calendar-focus-heading">
+    <div class="calendar-focus-header">
+      <div>
+        <h3 id="calendar-focus-heading">Find focus time</h3>
+        {% if not focus_all_url %}<p class="calendar-meta">Search hours across connected calendars are {{ focus_hours }}.</p>{% endif %}
+      </div>
+      {% if focus_all_url %}
+      <a class="calendar-focus-action" href="{{ focus_all_url }}">Check all calendars</a>
+      {% else %}
+      <form class="calendar-focus-form" method="get" action="/calendar#calendar-focus">
+        <input type="hidden" name="view" value="day">
+        <input type="hidden" name="date" value="{{ date_value }}">
+        <label for="calendar-focus-minutes">Duration</label>
+        <select id="calendar-focus-minutes" name="focus_minutes">
+          {% for minutes in focus_durations %}
+          <option value="{{ minutes }}"{% if minutes == focus_minutes %} selected{% endif %}>{{ minutes }} min</option>
+          {% endfor %}
+        </select>
+        <button type="submit" class="quiet">Find time</button>
+      </form>
+      {% endif %}
+    </div>
+    {% if not focus_all_url %}
+    {% if focus_windows %}
+    <ul class="calendar-focus-windows" role="list" aria-label="Suggested focus times">
+      {% for window in focus_windows %}
+      <li>
+        <strong>{{ window.label }}</strong>
+        {% if window.draft_url %}<a class="calendar-focus-action" href="{{ window.draft_url }}" aria-label="Add focus block for {{ window.label }}">Add focus block</a>{% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="calendar-focus-empty">No upcoming {{ focus_minutes }}-minute openings within these hours.</p>
+    {% endif %}
+    {% endif %}
+  </section>
+  {% endif %}
+  {% if calendar_error %}
+  <section class="panel calendar-read-state" role="status">
+    <h2>Calendar unavailable</h2>
+    <p>{{ calendar_error }}</p>
+    {% if calendar_reconnect %}<p>Run <code>python main.py calendar auth</code> on your computer, then reopen Calendar.</p>{% endif %}
+  </section>
+  {% elif view == 'month' %}
+  <div class="calendar-month">
+    <table class="calendar-month-table" aria-labelledby="calendar-period-title">
+      <thead><tr>
+        {% for weekday in weekday_headers %}<th scope="col">{{ weekday }}</th>{% endfor %}
+      </tr></thead>
+      <tbody>
+        {% for week in calendar_days|batch(7) %}
+        <tr>
+          {% for day in week %}
+          <td data-calendar-date="{{ day.iso }}"{% if not day.in_month %} class="calendar-outside"{% endif %}>
+            {% set count = day.events|length %}
+            <a class="calendar-date-link" href="{{ day.url }}"{% if day.is_today %} aria-current="date"{% endif %} aria-label="{{ day.label }}{% if count %}, {{ count }} {{ 'event' if count == 1 else 'events' }}{% endif %}">
+              <time datetime="{{ day.iso }}">{{ day.number }}</time>
+              {% if count %}<span class="calendar-cell-count" aria-hidden="true">{{ count }}</span>{% endif %}
+            </a>
+            {% if count %}
+            <ul class="calendar-cell-events" role="list">
+              {% for event in day.events[:3] %}
+              <li><a class="calendar-cell-event{% if event.all_day %} calendar-cell-all-day{% endif %}" href="{{ day.url }}" aria-label="{{ event.title }}, {{ event.time }}">
+                <span class="calendar-cell-title">{{ event.title }}</span>
+                {% if not event.all_day %}<span class="calendar-cell-clock">{{ event.time.split(' – ', 1)[0] }}</span>{% endif %}
+              </a></li>
+              {% endfor %}
+              {% if count > 3 %}<li><a class="calendar-cell-more" href="{{ day.url }}">+{{ count - 3 }} more</a></li>{% endif %}
+            </ul>
+            {% endif %}
+          </td>
+          {% endfor %}
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% elif calendar_days %}
+  <div class="calendar-day-list{% if view == 'week' %} calendar-week{% endif %}">
+    {% for day in calendar_days %}
+    <section class="panel calendar-day{% if day.is_today %} calendar-day-current{% endif %}" aria-labelledby="calendar-day-{{ day.iso }}" data-calendar-date="{{ day.iso }}">
+      <h3 id="calendar-day-{{ day.iso }}">
+        {% if view == 'day' %}<time datetime="{{ day.iso }}">{{ day.label }}</time>
+        {% else %}<a href="{{ day.url }}"{% if day.is_today %} aria-current="date"{% endif %}><time datetime="{{ day.iso }}">{{ day.label }}</time></a>{% endif %}
+      </h3>
+      {% if day.events %}
+      <ul class="calendar-events" role="list">{% for event in day.events %}{{ event_details(event, day.iso) }}{% endfor %}</ul>
+      {% else %}<p class="calendar-meta calendar-empty-day">No events.</p>{% endif %}
+    </section>
+    {% endfor %}
+  </div>
+  {% else %}
+  <section class="panel calendar-read-state"><h2>No upcoming events</h2><p>Choose a different date or calendar.</p></section>
+  {% endif %}
+</div>
+{% endblock %}

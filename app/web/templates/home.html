@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% block page_scripts %}
+  <link rel="stylesheet" href="/static/today_priorities.css">
+  <link rel="stylesheet" href="/static/todo_steps.css">
+  <script type="module" src="/static/todo_steps.mjs"></script>
+  <link rel="stylesheet" href="/static/habits.css">
+  <script type="module" src="/static/habits.mjs"></script>
+  {% if weather_available %}<script src="/static/weather.js" defer></script>{% endif %}
+{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div><p class="eyebrow">{{ eyebrow }}</p><h1>{{ page_title }}</h1>{% if subtitle %}<p class="page-subtitle">{{ subtitle }}</p>{% endif %}</div>
+  <div class="home-header-meta">
+    {% if daily %}<p class="date-label">{{ daily.date_label }}</p>{% endif %}
+    <div class="home-profile">
+      <a href="/profile" class="home-profile-identity">
+        {% if profile.has_avatar %}
+        <img class="profile-avatar" src="/profile/avatar" width="38" height="38" alt="">
+        {% else %}
+        <span class="profile-avatar" aria-hidden="true">{{ profile.initials }}</span>
+        {% endif %}
+        <span>{{ profile.display_name or 'Your profile' }}</span>
+      </a>
+      <a class="home-profile-mood" href="/profile#profile-mood" aria-label="{% if profile.mood %}Change today's mood, currently {{ profile.mood_label }}{% else %}Set today's mood{% endif %}">
+        {% if profile.mood %}
+        <span aria-hidden="true">{{ profile.mood }}</span>{{ profile.mood_label }}
+        {% else %}Set mood{% endif %}
+      </a>
+    </div>
+  </div>
+</header>
+{% if daily %}
+  <section class="metric-strip" aria-label="Daily summary">
+    <div><strong>{{ daily.timeline|length }}</strong><span>commitments</span></div>
+    <div><strong>{{ todos|length }}</strong><span>to-dos</span></div>
+    <div><strong>{{ daily.attention|length }}</strong><span>need attention</span></div>
+    <div><strong>{{ daily.unavailable|length }}</strong><span>unavailable</span></div>
+  </section>
+  <div class="dashboard-grid">
+    {% for card in home_card_order %}
+    {% if card == 'today' %}
+    <section class="panel span-7" data-home-card="today">
+      <div class="panel-head"><div><p class="eyebrow">Fixed commitments</p><h2>Today</h2></div></div>
+      {% if daily.timeline %}<ol class="timeline">
+        {% for item in daily.timeline %}<li><time>{{ item.timing }}</time><div><strong>{{ item.title }}</strong><span>{{ item.source }}{% if item.location %} · {{ item.location }}{% endif %}</span></div></li>{% endfor %}
+      </ol>{% else %}<p class="empty">No fixed commitments are available today.</p>{% endif %}
+    </section>
+    {% elif card == 'today-priorities' %}
+    {% include "today_priorities_card.html" %}
+    {% elif card == 'habits' %}
+    {% include "habits_card.html" %}
+    {% elif card == 'todos' %}
+    <section class="panel span-5 priority-panel" data-home-card="todos">
+      <div class="panel-head"><div><p class="eyebrow">Your list</p><h2>My to-dos</h2></div><a href="/priorities">Edit list</a></div>
+      {% if todos %}
+        <ol class="priority-list">{% for todo in todos[:4] %}
+          <li>
+            <span class="badge {% if todo.completed %}low{% else %}normal{% endif %}">{% if todo.completed %}Done{% else %}Open{% endif %}</span>
+            <div><strong>{{ todo.title }}</strong><span>{% if todo.due_at %}Due {{ todo.due_at|replace('T', ' at ') }}{% else %}No due date{% endif %}</span>{% if todo.notes %}<p>{{ todo.notes }}</p>{% endif %}</div>
+            {% if not todo.completed %}
+            <button type="button" class="quiet lock-in-task" data-lock-in-start-task data-task-id="{{ todo.todo_id }}" data-task-title="{{ todo.title }}" aria-label="Lock In on {{ todo.title }}" hidden>Lock In</button>
+            {% endif %}
+          </li>
+        {% endfor %}</ol>
+      {% else %}<p class="empty">Your to-do list is empty. Add tasks in Priorities.</p>{% endif %}
+    </section>
+    {% elif card == 'attention' and daily.attention %}
+    <section class="panel span-5" data-home-card="attention"><div class="panel-head"><h2>Needs attention</h2></div><div class="card-list">{% for item in daily.attention %}<article><span class="badge {{ item.priority|lower }}">{{ item.priority }}</span><h3>{{ item.title }}</h3><p>{{ item.reason }}</p></article>{% endfor %}</div></section>
+    {% elif card == 'starred-email' and starred_email is not none %}
+    <section class="panel span-12 starred-email-panel" data-home-card="starred-email">
+      <div class="panel-head"><div><p class="eyebrow">Only what you marked</p><h2>Starred Gmail</h2></div>{% if starred_email.last_updated %}<span class="panel-updated">Updated {{ starred_email.last_updated }}</span>{% endif %}</div>
+      {% if starred_email.stale %}<p class="module-warning inline-warning">Gmail could not refresh. Showing your last successful list; reconnect Gmail if this continues.</p>{% endif %}
+      {% if starred_email.messages %}<div class="starred-email-list">{% for item in starred_email.messages %}<article class="starred-email-item{% if item.overdue %} overdue{% endif %}">
+        <h3><a href="{{ item.url }}" rel="noopener noreferrer" target="_blank">{{ item.subject }} ↗</a></h3>
+        <p>{{ item.summary }}</p>
+        {% if item.deadline %}<span class="badge {% if item.overdue %}high{% else %}normal{% endif %}">{% if item.overdue %}Overdue · {% else %}Due {% endif %}{{ item.deadline }}</span>{% endif %}
+      </article>{% endfor %}</div>{% else %}<p class="empty">Star an email in Gmail and it will appear here after the next refresh.</p>{% endif %}
+    </section>
+    {% elif card == 'portfolio' and not hide_portfolio %}
+    <section class="panel span-12 portfolio-panel" data-home-card="portfolio"><div class="panel-head"><div><p class="eyebrow">Stocks &amp; Tech</p><h2>Portfolio</h2></div><a href="/news">Collected news</a></div>
+      {% if daily.news %}{% for brief in daily.news %}
+        {% if brief.editorial and brief.stories %}
+          {% if brief.overview %}<p class="portfolio-overview">{{ brief.overview }}</p>{% endif %}
+          <div class="portfolio-grid">{% for story in brief.stories %}<article class="portfolio-story">
+            <h3>{{ story.title }}</h3>
+            <p class="story-summary">{{ story.summary }}</p>
+            {% if story.why or story.outlook or story.sources %}<details class="story-more"><summary>More context</summary>
+              {% if story.why %}<section><h4>Why it matters</h4><p>{{ story.why }}</p></section>{% endif %}
+              {% if story.outlook %}<section><h4>What to watch</h4><p>{{ story.outlook }}</p></section>{% endif %}
+              {% if story.sources %}<div class="story-sources"><span>Sources</span>{% for label, url in story.sources %}<a href="{{ url }}" rel="noopener noreferrer" target="_blank">{{ label }} ↗</a>{% endfor %}</div>{% endif %}
+            </details>{% endif %}
+          </article>{% endfor %}</div>
+          {% if brief.coverage %}<p class="portfolio-note">{{ brief.coverage }}</p>{% endif %}
+        {% else %}<article class="portfolio-story"><h3>{{ brief.title }}</h3><p>{{ brief.detail|replace('**', '') }}</p>{% if brief.url %}<a href="{{ brief.url }}" rel="noopener noreferrer" target="_blank">Open source</a>{% endif %}</article>{% endif %}
+      {% endfor %}{% else %}<p class="empty">No written briefing is available yet.</p>{% endif %}
+    </section>
+    {% elif card == 'weather' %}
+    {% include "weather_card.html" %}
+    {% endif %}
+    {% endfor %}
+  </div>
+  {% if daily.unavailable %}<p class="module-warning">Temporarily unavailable: {{ daily.unavailable|join(', ') }}.</p>{% endif %}
+{% else %}
+  <div class="dashboard-grid weather-fallback">
+    {% for card in home_card_order %}
+      {% if card == 'today-priorities' %}{% include "today_priorities_card.html" %}{% endif %}
+      {% if card == 'habits' %}{% include "habits_card.html" %}{% endif %}
+      {% if card == 'weather' %}{% include "weather_card.html" %}{% endif %}
+    {% endfor %}
+  </div>
+  <section class="report-section"><div class="panel-head"><div><p class="eyebrow">Your overview</p><h2>Morning report</h2></div></div><div class="report-blocks">{% for block in fallback %}
+    {% if block.groups is defined %}<article class="report-card{% if not block.paragraphs and not block.items and not block.groups %} report-divider{% endif %}">
+      {% if block.title %}<h2>{{ block.title }}</h2>{% endif %}
+      {% for paragraph in block.paragraphs %}<p>{{ paragraph }}</p>{% endfor %}
+      {% if block.items %}<ul class="report-items">{% for item in block.items %}<li><strong class="report-item-title">{{ item.text }}</strong>{% for detail in item.details %}<p class="report-item-detail">{{ detail }}</p>{% endfor %}{% if item.source_url %}<a class="report-source" href="{{ item.source_url }}" rel="noopener noreferrer" target="_blank">{{ item.source_label }} ↗</a>{% endif %}</li>{% endfor %}</ul>{% endif %}
+      {% for group in block.groups %}<section class="report-group">{% if group.title %}<h3>{{ group.title }}</h3>{% endif %}{% for paragraph in group.paragraphs %}<p>{{ paragraph }}</p>{% endfor %}{% if group.items %}<ul class="report-items">{% for item in group.items %}<li><strong class="report-item-title">{{ item.text }}</strong>{% for detail in item.details %}<p class="report-item-detail">{{ detail }}</p>{% endfor %}{% if item.source_url %}<a class="report-source" href="{{ item.source_url }}" rel="noopener noreferrer" target="_blank">{{ item.source_label }} ↗</a>{% endif %}</li>{% endfor %}</ul>{% endif %}</section>{% endfor %}
+    </article>{% else %}<article class="report-card"><p class="pre-wrap">{{ block }}</p></article>{% endif %}
+  {% endfor %}</div></section>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,8 @@
+career:
+  stale_application_days: 14
+  follow_up_due_soon_days: 3
+  interview_urgent_hours: 48
+  opportunity_deadline_warning_days: 7
+  priority_limit: 5
+  max_displayed_applications: 20
+  morning_max_items: 4

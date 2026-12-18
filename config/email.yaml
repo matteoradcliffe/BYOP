@@ -1,0 +1,8 @@
+email:
+  classifier:
+    key: starter
+    default_importance: 2
+    rules: []
+  actions:
+    default_importance: 3
+    markers: ['please review', 'please confirm', 'due by']

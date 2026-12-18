@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% macro section_editor(editor) %}
+<details class="plan-section-editor">
+  <summary>Edit this section</summary>
+  <form method="post" action="/goals/section" class="stack-form compact" data-plan-editor="plan-section-{{ editor.index }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <input type="hidden" name="revision" value="{{ revision }}">
+    <input type="hidden" name="section_index" value="{{ editor.index }}">
+    <label>Section title
+      <input type="text" name="title" value="{{ editor.title }}" maxlength="200" required>
+    </label>
+    <label>Section details (Markdown)
+      <textarea name="body" rows="10">{{ editor.body }}</textarea>
+    </label>
+    <div class="plan-save"><button type="submit">Save this section</button><span data-plan-saved role="status"></span></div>
+  </form>
+</details>
+{% endmacro %}
+{% macro plan_items(items) %}
+{% if items %}<ul class="plan-items">{% for item in items %}<li>
+  <span class="plan-item-title">{{ item.text }}</span>
+  {% for detail in item.details %}<p class="plan-item-detail">{{ detail }}</p>{% endfor %}
+  {% if item.source_url %}<a class="report-source" href="{{ item.source_url }}" target="_blank" rel="noopener noreferrer">{{ item.source_label or 'Source' }} ↗</a>{% endif %}
+</li>{% endfor %}</ul>{% endif %}
+{% endmacro %}
+{% macro group_body(group) %}
+{% for paragraph in group.paragraphs %}<p>{{ paragraph }}</p>{% endfor %}
+{{ plan_items(group.items) }}
+{% endmacro %}
+{% macro section_body(section) %}
+{% for paragraph in section.paragraphs %}<p>{{ paragraph }}</p>{% endfor %}
+{{ plan_items(section.items) }}
+{% for group in section.groups %}
+{% if group.title in ('Schedule details', 'Academic notes', 'Break ideas', 'Optional') or group.title.startswith('Optional ') %}
+<details class="plan-group plan-group-collapsible">
+  <summary>{{ group.title }}</summary>
+  <div class="plan-group-body">{{ group_body(group) }}</div>
+</details>
+{% else %}<section class="plan-group">
+  {% if group.title %}<h3>{{ group.title }}</h3>{% endif %}
+  {{ group_body(group) }}
+</section>{% endif %}{% endfor %}
+{% endmacro %}
+{% block content %}
+<header class="page-head"><div><p class="eyebrow">Your long-range plan</p><h1>Timeline &amp; Wishlist</h1><p>Main goals first. Open the details when you need them.</p></div></header>
+{% if roadmap_phases %}
+<nav class="tabs" aria-label="Plan sections">
+  <a href="#life-roadmap">Long-Term Plan</a>
+  <a href="#plan-timeline">Timeline &amp; Wishlist</a>
+</nav>
+{% include "life_roadmap.html" %}
+{% endif %}
+<section class="panel plan-editor" id="plan-editor">
+  <details>
+    <summary>Advanced: edit the entire plan (includes hidden sections)</summary>
+    <p>Use this for large changes. For normal updates, edit the individual cards below.</p>
+    <form method="post" action="/goals" data-plan-editor="plan-editor">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <input type="hidden" name="revision" value="{{ revision }}">
+      <label for="plan-content">My plan (Markdown)</label>
+      <textarea id="plan-content" name="content" rows="30" required>{{ content }}</textarea>
+      <div class="plan-save"><button type="submit">Save my plan</button><span data-plan-saved role="status"></span></div>
+    </form>
+  </details>
+  <p><small>Saved in {{ plan_path }}</small></p>
+</section>
+<div class="plan-timeline" id="plan-timeline">
+{% for section, editor in section_entries %}
+{% set reveal_section = editor.private or editor.title|lower == 'course options' %}
+<section class="plan-card{% if editor.private %} plan-card-private{% endif %}" id="plan-section-{{ editor.index }}">
+  <div class="plan-marker" aria-hidden="true"></div>
+  <div class="plan-card-content">
+    <div class="plan-card-head">
+      <h2>{{ section.title }}</h2>
+      {% if not reveal_section %}{{ section_editor(editor) }}{% endif %}
+    </div>
+    {% if reveal_section %}
+    <details class="{% if editor.private %}plan-private-reveal{% else %}plan-section-reveal{% endif %}" name="{% if editor.private %}private-plan{% else %}course-options{% endif %}">
+      <summary><span class="when-hidden">Reveal</span><span class="when-revealed">Hide</span><span class="sr-only"> {{ section.title }}</span></summary>
+      <div class="plan-reveal-body">
+        {{ section_editor(editor) }}
+        {{ section_body(section) }}
+      </div>
+    </details>
+    {% else %}{{ section_body(section) }}{% endif %}
+  </div>
+</section>
+{% endfor %}
+</div>
+{% endblock %}

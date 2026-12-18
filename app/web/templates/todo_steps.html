@@ -1,0 +1,86 @@
+{% set path = '/priorities/todos/' ~ todo.todo_id ~ '/steps' %}
+{% set revision = todo.steps_revision %}
+{% set count = todo.steps|length %}
+{% set progress = todo.steps_done ~ ' of ' ~ count ~ (' step' if count == 1 else ' steps') %}
+{% macro fields(step=none) %}
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <input type="hidden" name="revision" value="{{ revision }}">
+  <input type="hidden" name="origin" value="{{ origin }}">
+  {% if step %}<input type="hidden" name="step_id" value="{{ step.step_id }}">{% endif %}
+{% endmacro %}
+{% macro feedback() %}
+  <p class="steps-feedback" role="status" aria-live="polite"></p>
+{% endmacro %}
+{% if origin == 'home' %}
+  <div class="today-step" data-checklist="{{ todo.todo_id }}">
+    <a href="/priorities?checklist={{ todo.todo_id }}#todo-{{ todo.todo_id }}">{{ progress }}{% if not todo.next_step %} · Ready to finish{% endif %}</a>
+    {% if todo.next_step %}
+      <form method="post" action="{{ path }}">
+        {{ fields(todo.next_step) }}
+        <button type="submit" name="action" value="done" class="step-check" aria-label="Complete step {{ todo.next_step.title }}">
+          <span class="step-box" aria-hidden="true"></span><span>{{ todo.next_step.title }}</span>
+        </button>
+      </form>
+    {% endif %}
+    {{ feedback() }}
+  </div>
+{% else %}
+  <details class="task-steps" data-checklist="{{ todo.todo_id }}"{% if expanded %} open{% endif %}>
+    <summary>
+      {% if count %}
+        <span>{{ progress }}</span>
+        <progress max="{{ count }}" value="{{ todo.steps_done }}" aria-label="Checklist for {{ todo.title }}"></progress>
+      {% else %}Add steps{% endif %}
+    </summary>
+    <div class="step-panel">
+      {% if count %}
+        <ul role="list" aria-label="Steps for {{ todo.title }}">
+          {% for step in todo.steps %}
+            {% set controls = 'step-' ~ step.step_id %}
+            <li class="step-row" data-step="{{ step.step_id }}">
+              {% if todo.completed %}
+                <span class="step-record"><span aria-hidden="true">{{ '✓' if step.completed else '○' }}</span> {{ step.title }} <small>({{ 'Done' if step.completed else 'Open' }})</small></span>
+              {% else %}
+                <form id="{{ controls }}" method="post" action="{{ path }}">
+                  {{ fields(step) }}
+                  <button type="submit" name="action" value="{{ 'undo' if step.completed else 'done' }}" class="step-check" aria-label="{{ 'Reopen' if step.completed else 'Complete' }} step {{ step.title }}">
+                    <span class="step-box" aria-hidden="true">{{ '✓' if step.completed else '' }}</span>
+                    <span>{{ step.title }}</span>
+                  </button>
+                </form>
+                <details class="step-options">
+                  <summary aria-label="Edit step {{ step.title }}">Edit</summary>
+                  <div>
+                    <form method="post" action="{{ path }}" class="step-rename">
+                      {{ fields(step) }}
+                      <label>Step name<input name="text" value="{{ step.title }}" maxlength="180" required></label>
+                      <button type="submit" name="action" value="rename">Save</button>
+                    </form>
+                    <div class="step-actions">
+                      {% if not loop.first %}<button type="submit" form="{{ controls }}" name="action" value="up" class="quiet">Move up</button>{% endif %}
+                      {% if not loop.last %}<button type="submit" form="{{ controls }}" name="action" value="down" class="quiet">Move down</button>{% endif %}
+                      <button type="submit" form="{{ controls }}" name="action" value="remove" class="quiet step-remove" data-confirm="Remove this step from the checklist?">Remove</button>
+                    </div>
+                  </div>
+                </details>
+              {% endif %}
+            </li>
+          {% endfor %}
+        </ul>
+      {% endif %}
+      {% if todo.completed %}
+        <p>Reopen the task to edit its checklist.</p>
+      {% else %}
+        {% if count and not todo.next_step %}<p>All steps done. Mark the task complete when you’re ready.</p>{% endif %}
+        {% if count < 30 %}
+          <form method="post" action="{{ path }}" class="step-add">
+            {{ fields() }}
+            <label>Add steps, one per line<textarea rows="2" name="text" maxlength="5460" placeholder="Type or paste steps" required></textarea></label>
+            <button type="submit" name="action" value="add">Add steps</button>
+          </form>
+        {% else %}<p>This checklist has reached 30 steps.</p>{% endif %}
+      {% endif %}
+      {{ feedback() }}
+    </div>
+  </details>
+{% endif %}

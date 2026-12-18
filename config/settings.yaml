@@ -1,0 +1,13 @@
+app:
+  timezone: UTC
+  offline: true
+modules:
+  news: false
+  career: false
+  school: false
+  email: false
+  knowledge: false
+  intelligence: false
+  shpe: false
+  fitness: false
+  calendar: false

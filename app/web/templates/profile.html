@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block page_scripts %}<script src="/static/profile.js" defer></script>{% endblock %}
+{% block content %}
+<header class="page-head"><div><h1>Profile</h1></div></header>
+
+<div class="profile-layout">
+  <section class="panel profile-photo" aria-labelledby="profile-photo-title" data-profile-photo>
+    <div class="profile-photo-heading">
+      <img class="profile-avatar profile-avatar-large" alt="Your profile photo" width="88" height="88" data-profile-photo-image {% if profile.has_avatar %}src="/profile/avatar"{% else %}hidden{% endif %}>
+      <span class="profile-avatar profile-avatar-large" aria-hidden="true" data-profile-photo-initials {% if profile.has_avatar %}hidden{% endif %}>{{ profile.initials }}</span>
+      <h2 id="profile-photo-title">Profile photo</h2>
+    </div>
+    <form class="stack-form profile-photo-upload" data-profile-photo-upload hidden>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <label for="profile-photo-file">Photo file</label>
+      <input type="file" id="profile-photo-file" accept="image/jpeg,image/png,image/webp" aria-describedby="profile-photo-hint" required>
+      <p class="profile-hint" id="profile-photo-hint">JPEG, PNG, or WebP up to 10 MB.</p>
+      <button type="submit">Save photo</button>
+    </form>
+    <form class="profile-photo-remove" method="post" action="/profile/avatar/remove" data-profile-photo-remove {% if not profile.has_avatar %}hidden{% endif %}>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <button type="submit" class="quiet" data-confirm="Remove your profile photo?">Remove photo</button>
+    </form>
+    <p class="profile-photo-status" role="status" data-profile-photo-status></p>
+    <noscript><p class="profile-hint">Enable JavaScript to upload a photo.</p></noscript>
+  </section>
+
+  <section class="panel profile-settings" aria-labelledby="profile-settings-title">
+    <h2 id="profile-settings-title">Name and appearance</h2>
+    <form class="stack-form" method="post" action="/profile" data-profile-settings>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <label>Display name<input name="display_name" value="{{ profile.display_name }}" maxlength="80" autocomplete="nickname"></label>
+      <fieldset class="profile-options">
+        <legend>Theme</legend>
+        <div class="profile-choice-list">
+          {% for value, label in theme_options %}
+          <label class="profile-choice"><input type="radio" name="theme" value="{{ value }}"{% if profile.theme == value %} checked{% endif %}><span>{{ label }}</span></label>
+          {% endfor %}
+        </div>
+      </fieldset>
+      <fieldset class="profile-options">
+        <legend>Accent color</legend>
+        <div class="profile-choice-list">
+          {% for value, label in accent_options %}
+          <label class="profile-choice"><input type="radio" name="accent" value="{{ value }}"{% if profile.accent == value %} checked{% endif %}><span class="profile-swatch" aria-hidden="true" data-accent="{{ value }}"></span><span>{{ label }}</span></label>
+          {% endfor %}
+        </div>
+      </fieldset>
+      <button type="submit">Save profile</button>
+    </form>
+  </section>
+
+  <section class="panel profile-mood" id="profile-mood" aria-labelledby="profile-mood-title">
+    <h2 id="profile-mood-title">Today’s mood</h2>
+    <p class="profile-hint">Your emoji appears on Home for the day.</p>
+    <form class="stack-form" method="post" action="/profile/mood">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <fieldset class="profile-options">
+        <legend class="sr-only">Choose today’s mood</legend>
+        <div class="profile-choice-list">
+          {% for emoji, label in profile_mood_options if emoji %}
+          <label class="profile-choice"><input type="radio" name="mood" value="{{ emoji }}"{% if profile.mood == emoji %} checked{% endif %}><span aria-hidden="true">{{ emoji }}</span><span>{{ label }}</span></label>
+          {% endfor %}
+          <label class="profile-choice"><input type="radio" name="mood" value=""{% if not profile.mood %} checked{% endif %}><span>No mood</span></label>
+        </div>
+      </fieldset>
+      <button type="submit">Save mood</button>
+    </form>
+  </section>
+</div>
+{% endblock %}

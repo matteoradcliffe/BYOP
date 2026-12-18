@@ -1,0 +1,135 @@
+{% extends "base.html" %}
+
+{% macro existing_event_fields(event, source_day, series) %}
+<input type="hidden" name="date" value="{{ source_day }}">
+<input type="hidden" name="series" value="{{ '1' if series else '0' }}">
+<input type="hidden" name="etag" value="{{ event.etag }}">
+{% endmacro %}
+
+{% block content %}
+<div class="calendar-editor">
+  <header class="page-head">
+    <h1>{{ page_title }}</h1>
+    <nav aria-label="Calendar event links" class="calendar-edit-links">
+      <a class="quiet" href="{{ cancel_url }}">Back to Calendar</a>
+      {% if google_url %}<a href="{{ google_url }}" rel="noopener noreferrer" target="_blank">Open in Google Calendar</a>{% endif %}
+    </nav>
+  </header>
+
+  {% if authorization_needed %}
+  <section class="panel calendar-editor-status" role="status">
+    {% if read_grant_required %}
+    <h2>Reconnect Calendar</h2>
+    <p>Run <code>python main.py calendar auth</code> in Personal Ops, then reopen this page.</p>
+    {% else %}
+    <h2>Authorize Calendar editing</h2>
+    <p>Run <code>python main.py calendar write-auth</code> in Personal Ops and complete Google’s consent step. Then reopen this page.</p>
+    {% endif %}
+  </section>
+  {% elif no_writable_calendars or read_only %}
+  <section class="panel calendar-editor-status" role="status">
+    <h2>{{ 'This calendar is read-only' if read_only else 'Choose a writable calendar' }}</h2>
+    <p>Select a Google calendar you can edit in your Personal Ops configuration.</p>
+  </section>
+  {% else %}
+  <section class="panel">
+    {% if todo %}<p class="calendar-editor-origin">This event will be linked to <strong>{{ todo.title }}</strong> in Priorities.</p>{% endif %}
+    <form method="post" action="{{ '/calendar/edit/' ~ event_key if event else '/calendar/new' }}" class="stack-form calendar-editor-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      {% if event %}
+      {{ existing_event_fields(event, source_day, series) }}
+      <p class="calendar-meta">{{ calendar_name }}{% if event.recurring_event_id %} · This occurrence{% endif %}</p>
+      {% else %}
+      <input type="hidden" name="request_id" value="{{ request_id }}">
+      {% if todo %}<input type="hidden" name="todo_id" value="{{ todo.todo_id }}">{% endif %}
+      <label for="calendar-editor-calendar">Calendar</label>
+      <select id="calendar-editor-calendar" name="calendar" required>
+        {% for key, item in calendars.items() %}
+        <option value="{{ key }}"{% if key == selected_calendar %} selected{% endif %}>{{ item.name }}</option>
+        {% endfor %}
+      </select>
+      {% endif %}
+
+      <label for="calendar-editor-title">Title</label>
+      <input id="calendar-editor-title" name="title" value="{{ draft.title }}" maxlength="300" required>
+
+      <fieldset class="calendar-editor-fields">
+        <legend>Schedule · {{ timezone_name }}</legend>
+        <div class="calendar-editor-timing">
+          <label><input type="radio" name="timing" value="timed"{% if draft.timing == 'timed' %} checked{% endif %}> Timed</label>
+          <label><input type="radio" name="timing" value="all-day"{% if draft.timing == 'all-day' %} checked{% endif %}> All day</label>
+        </div>
+        <div class="calendar-editor-grid">
+          <label for="calendar-editor-start-date">Start date
+            <input type="date" id="calendar-editor-start-date" name="start_date" value="{{ draft.start_date }}" required>
+          </label>
+          <label for="calendar-editor-start-time">Start time
+            <input type="time" id="calendar-editor-start-time" name="start_time" value="{{ draft.start_time }}" step="1">
+          </label>
+          <label for="calendar-editor-end-date">End date
+            <input type="date" id="calendar-editor-end-date" name="end_date" value="{{ draft.end_date }}" required>
+          </label>
+          <label for="calendar-editor-end-time">End time
+            <input type="time" id="calendar-editor-end-time" name="end_time" value="{{ draft.end_time }}" step="1">
+          </label>
+        </div>
+        <p class="calendar-meta">For an all-day event, enter its first and last dates.</p>
+      </fieldset>
+
+      <label for="calendar-editor-location">Location</label>
+      <input id="calendar-editor-location" name="location" value="{{ draft.location }}" maxlength="1024">
+      <label for="calendar-editor-description">Description</label>
+      <textarea id="calendar-editor-description" name="description" rows="3" maxlength="10000">{{ draft.description }}</textarea>
+
+      <div class="calendar-editor-grid">
+        {% if not event or not event.recurring_event_id %}
+        <div>
+          <label for="calendar-editor-repeat">Repeat</label>
+          <select id="calendar-editor-repeat" name="repeat">
+            {% if draft.repeat == 'keep' %}<option value="keep" selected>Keep current repeat</option>{% endif %}
+            <option value="none"{% if draft.repeat == 'none' %} selected{% endif %}>Never</option>
+            <option value="daily">Every day</option>
+            <option value="weekly">Every week</option>
+            <option value="monthly">Every month</option>
+            <option value="yearly">Every year</option>
+          </select>
+        </div>
+        {% endif %}
+        <div>
+          <label for="calendar-editor-reminder">Reminder</label>
+          <input id="calendar-editor-reminder" name="reminder" list="calendar-reminder-options" value="{{ draft.reminder }}" maxlength="5" placeholder="Calendar default">
+          <datalist id="calendar-reminder-options">
+            <option value="none">Off</option>
+            <option value="5">5 minutes before</option>
+            <option value="15">15 minutes before</option>
+            <option value="30">30 minutes before</option>
+            <option value="60">60 minutes before</option>
+          </datalist>
+          <p class="calendar-meta">Enter minutes before the event, or choose Off.</p>
+        </div>
+      </div>
+
+      <label for="calendar-editor-guests">Guests</label>
+      <input id="calendar-editor-guests" name="guests" value="{{ draft.guests }}" autocomplete="off" placeholder="Email addresses, separated by commas" maxlength="5000">
+      <label class="calendar-editor-check"><input type="checkbox" name="confirmed" value="1"> Confirm changes to guests or repeat schedules</label>
+      <label class="calendar-editor-check"><input type="checkbox" name="send_updates" value="1"> Send invitations or updates to guests</label>
+      <button type="submit" name="action" value="save">{{ 'Save event' if event else 'Add event' }}</button>
+    </form>
+  </section>
+
+  {% if event %}
+  {% set delete_label = 'Delete series' if series else ('Delete this occurrence' if event.recurring_event_id else 'Delete event') %}
+  <details class="panel calendar-editor-delete">
+    <summary>{{ delete_label }}</summary>
+    <form method="post" action="/calendar/edit/{{ event_key }}" class="stack-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      {{ existing_event_fields(event, source_day, series) }}
+      <label class="calendar-editor-check"><input type="checkbox" name="confirmed" value="1" required> Confirm calendar deletion</label>
+      {% if event.draft.attendees %}<label class="calendar-editor-check"><input type="checkbox" name="send_updates" value="1"> Send cancellation to guests</label>{% endif %}
+      <button type="submit" name="action" value="delete" class="quiet">{{ delete_label }}</button>
+    </form>
+  </details>
+  {% endif %}
+  {% endif %}
+</div>
+{% endblock %}

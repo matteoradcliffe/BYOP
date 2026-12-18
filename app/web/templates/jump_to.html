@@ -1,0 +1,44 @@
+<dialog class="jump-to" id="jump-to" aria-labelledby="jump-to-heading" data-csrf="{{ csrf_token }}">
+  <div class="jump-to-body">
+    <header class="jump-to-header">
+      <h2 id="jump-to-heading">Jump to</h2>
+      <form method="dialog"><button type="submit" class="quiet">Close</button></form>
+    </header>
+    <label for="jump-to-search">Search pages, actions, or open to-dos</label>
+    <input type="search" id="jump-to-search" maxlength="120" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="go" autofocus>
+    <div class="jump-to-results">
+      <section aria-label="Pages and actions" data-jump-pages>
+        <ul>
+          <li><a href="/quick-add?kind=task" data-keywords="quick add new to-do todo priority checklist steps subtasks">Add a task <small>Quick Add</small></a></li>
+          <li><a href="/#today-priorities" data-keywords="daily plan focus priorities top three">Today’s Top 3 <small>Home</small></a></li>
+          <li><a href="/focus-now" data-keywords="free time next task gap between classes study timer focus finish lock in minutes">What fits now? <small>Lock In</small></a></li>
+          <li><a href="/habits" data-keywords="habits streak check in daily routines weekly tracker">Habit Tracker <small>Personal</small></a></li>
+          <li><a href="/priorities#focus-activity" data-keywords="study heatmap streak minutes focus timer lock in">Focus activity <small>Priorities</small></a></li>
+          <li><a href="/priorities#focus-history" data-keywords="resume study next step pick up lock in session notes">Focus bookmarks <small>Priorities</small></a></li>
+          <li><a href="/priorities#focus-goal" data-keywords="study target minutes lock in timer">Weekly focus goal <small>Priorities</small></a></li>
+          <li><a href="/week-planner" data-keywords="study time schedule deadlines focus tasks lock in workload estimates minutes">Smart Week Planner <small>Calendar</small></a></li>
+          <li><a href="/analytics" data-keywords="trends focus tasks budget spending mood diary weekly comparison">Personal Analytics <small>Weekly Review</small></a></li>
+          <li><a href="/quick-add?kind=expense" data-keywords="quick add spending budget purchase money">Log an expense <small>Quick Add</small></a></li>
+          <li><a href="/budget#payday" data-keywords="paycheck spending daily bills balance reserve purchase">Payday Planner <small>Budget</small></a></li>
+          <li><a href="/quick-add?kind=idea" data-keywords="quick add new content post">Save a content idea <small>Quick Add</small></a></li>
+          <li><a href="/diary#diary-capture-heading" data-keywords="diary voice memo journal microphone">Record a memo <small>Diary</small></a></li>
+          {% if calendar_editor_available %}
+          <li><a href="/calendar/new" data-keywords="calendar schedule create appointment meeting">Create an event <small>Calendar</small></a></li>
+          {% endif %}
+          <li><a href="/goals#life-roadmap" data-keywords="roadmap goals milestones future career milestone tasks next steps">Long-Term Plan <small>Timeline &amp; Wishlist</small></a></li>
+          {% for item in nav_items %}
+            <li><a href="{{ item.href }}"{% if item.href == '/priorities' %} data-keywords="tasks to-dos checklist focus history"{% elif item.href == '/profile' %} data-keywords="photo colors mood theme appearance"{% endif %}>{{ item.label }} <small>Page</small></a></li>
+          {% endfor %}
+          <li><a href="/customize" data-keywords="layout reorder tabs move home cards">Customize layout <small>Page</small></a></li>
+          <li><a href="/reminders" data-keywords="notifications discord alerts push bills tasks">Reminders <small>Page</small></a></li>
+          <li><a href="/backup-status" data-keywords="backup verify archive recovery copy">Backup status <small>Page</small></a></li>
+        </ul>
+      </section>
+      <section aria-labelledby="jump-to-tasks-heading" data-jump-tasks hidden>
+        <h3 id="jump-to-tasks-heading">Open to-dos</h3>
+        <ul></ul>
+      </section>
+      <p class="jump-to-status" role="status" data-jump-status></p>
+    </div>
+  </div>
+</dialog>

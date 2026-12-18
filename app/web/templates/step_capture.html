@@ -1,0 +1,7 @@
+<details class="steps-capture"{% if draft.get('steps') %} open{% endif %}>
+  <summary>Add a checklist</summary>
+  <label>Steps, one per line
+    <textarea name="steps" rows="3" maxlength="5460" placeholder="Gather sources&#10;Write the first draft&#10;Review and submit">{{ draft.get('steps', '') }}</textarea>
+    <small>Paste up to 30 steps, 180 characters each. Repeating tasks start with fresh checkboxes.</small>
+  </label>
+</details>

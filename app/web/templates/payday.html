@@ -1,0 +1,89 @@
+{% set plan = payday.plan if payday else none %}
+{% set active = payday and payday.active %}
+{% set draft = payday_draft or {} %}
+<section class="panel payday" id="payday" aria-labelledby="payday-title">
+  <div class="panel-head">
+    <h2 id="payday-title">Payday Planner</h2>
+    {% if active %}<a href="/quick-add?kind=expense">Log an expense</a>{% endif %}
+  </div>
+  {% if active %}
+    <div class="payday-overview">
+      <div class="payday-pace">
+        <span>Estimated daily budget</span>
+        <strong id="payday-daily">{{ money(payday.daily_cents) }}</strong>
+        <span>{{ payday.days_left }} day{{ '' if payday.days_left == 1 else 's' }} including today · Payday {{ plan.payday.strftime('%b %d' if plan.payday.year == payday.today.year else '%b %d, %Y') }}</span>
+      </div>
+      <div>
+        {% if payday.available_cents < 0 %}
+          <strong class="budget-danger">{{ money(-payday.available_cents) }} shortfall</strong>
+          <p>Estimated cash won’t cover all bills, scheduled expenses and your reserve.</p>
+        {% else %}
+          <strong>{{ money(payday.available_cents) }} left until payday</strong>
+          <p>After bills, scheduled expenses and your reserve.</p>
+        {% endif %}
+        <div class="payday-try" hidden data-payday-check data-available-cents="{{ payday.available_cents }}" data-days="{{ payday.days_left }}">
+          <label for="payday-purchase">Try a purchase (USD)</label>
+          <input id="payday-purchase" inputmode="decimal" maxlength="12" placeholder="0.00" autocomplete="off" aria-describedby="payday-preview">
+          <output id="payday-preview" for="payday-purchase" aria-live="polite">Preview only. Nothing is recorded.</output>
+        </div>
+      </div>
+    </div>
+    <details class="budget-edit payday-breakdown">
+      <summary>How it adds up</summary>
+      <dl>
+        <div><dt>Balance entered on {{ plan.start.strftime('%b %d') }}</dt><dd>{{ money(plan.balance_cents) }}</dd></div>
+        <div><dt>Net change since then</dt><dd>{{ money(plan.change_cents) }}</dd></div>
+        <div class="payday-subtotal"><dt>Estimated cash today</dt><dd>{{ money(payday.balance_cents) }}</dd></div>
+        <div><dt>Bills to cover ({{ plan.bill_count }})</dt><dd>{{ money(-plan.bills_cents) }}</dd></div>
+        <div><dt>Scheduled expenses</dt><dd>{{ money(-plan.future_expenses_cents) }}</dd></div>
+        <div><dt>Reserve</dt><dd>{{ money(-plan.reserve_cents) }}</dd></div>
+        <div class="payday-subtotal"><dt>Remaining</dt><dd>{{ money(payday.available_cents) }}</dd></div>
+      </dl>
+      <p>Includes overdue bills and expenses dated before payday. Scheduled bill payments count once. Future income is excluded. The daily amount rounds down to the cent.</p>
+      {% if plan.bills %}
+        <ul class="budget-records" aria-label="Unpaid bills before payday">
+          {% for bill in plan.bills %}
+            <li class="budget-record-head">
+              <div>
+                <a href="/budget?month={{ bill.due_date[:7] }}#budget-bill-{{ bill.id }}">{{ bill.title }}</a>
+                {% if bill.paid_on %}<p>Payment dated {{ bill.paid_on }} falls on or after payday.</p>{% endif %}
+              </div>
+              <span>{% if bill.due_date < today %}<span class="budget-danger">Overdue</span> · {% endif %}Due {{ bill.due_date }} · {{ money(bill.amount_cents) }}</span>
+            </li>
+          {% endfor %}
+        </ul>
+        {% if plan.bill_count > plan.bills|length %}<p>Showing the first {{ plan.bills|length }} of {{ plan.bill_count }} bills. All are included in the total.</p>{% endif %}
+      {% endif %}
+    </details>
+  {% elif plan %}
+    <p><strong>{{ 'Payday reached' if payday.today >= plan.payday else 'Check your plan dates' }}.</strong> Enter a fresh balance and your next payday to start a new estimate.</p>
+  {% else %}
+    <p>See what’s left per day after bills, scheduled expenses and money you want to keep aside.</p>
+  {% endif %}
+  <details class="budget-edit payday-setup"{% if payday_draft is not none or (plan and not active) %} open{% endif %}>
+    <summary>{{ 'Update balance or payday' if active else 'Start a new plan' if plan else 'Set up a payday plan' }}</summary>
+    <form class="stack-form budget-fields" method="post" action="/budget/payday" autocomplete="off">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <input type="hidden" name="revision" value="{{ payday_revision }}">
+      <input type="hidden" name="as_of" value="{{ today }}">
+      <label>Current balance (USD)
+        <input type="text" name="balance" maxlength="13" value="{{ draft.get('balance', money_input(payday.balance_cents) if active else '') }}" placeholder="0.00" required>
+      </label>
+      <label>Keep aside (USD)
+        <input type="text" name="reserve" inputmode="decimal" maxlength="12" value="{{ draft.get('reserve', money_input(plan.reserve_cents) if plan else '') }}" placeholder="0.00">
+      </label>
+      <label>Next payday
+        <input type="date" name="payday" min="{{ payday_min }}" max="{{ payday_max }}" value="{{ draft.get('payday', plan.payday if active else '') }}" required>
+      </label>
+      <button type="submit" name="action" value="save">Save plan</button>
+      <p class="budget-full">Enter your balance after today’s logged transactions. Saving starts a fresh estimate. Use “Keep aside” for savings or a buffer. This leaves your accounts and savings goals unchanged.</p>
+    </form>
+    {% if plan %}
+      <form method="post" action="/budget/payday">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <input type="hidden" name="revision" value="{{ payday_revision }}">
+        <button class="quiet budget-danger" type="submit" name="action" value="clear" data-confirm="Clear this payday plan? Your bills, transactions and savings goals will stay.">Clear plan</button>
+      </form>
+    {% endif %}
+  </details>
+</section>

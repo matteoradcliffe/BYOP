@@ -1,0 +1,26 @@
+<section class="panel span-5 weather-card" data-home-card="weather" data-weather-card data-weather-csrf="{{ csrf_token }}" aria-labelledby="home-weather-title">
+  <div class="panel-head">
+    <h2 id="home-weather-title">Weather</h2>
+    <a href="/weather" aria-label="Weather settings">Settings</a>
+  </div>
+  {% if weather_available %}
+  <p class="weather-status" data-weather-status role="status">Checking weather…</p>
+  <div class="weather-reading" data-weather-reading hidden>
+    <div class="weather-temperature" data-weather-temperature></div>
+    <div>
+      <p class="weather-condition" data-weather-condition></p>
+      <p class="weather-place" data-weather-city></p>
+      <p class="weather-updated"><span data-weather-updated-label></span> <time data-weather-updated></time></p>
+    </div>
+  </div>
+  <div class="weather-action" data-weather-location hidden>
+    <button type="button" class="quiet" data-weather-use-location aria-describedby="weather-location-hint">Use my location</button>
+    <p id="weather-location-hint" class="weather-hint">One lookup using your approximate location.</p>
+    <p class="weather-status" data-weather-location-status role="status"></p>
+  </div>
+  <noscript><p class="weather-hint">Enable JavaScript to show conditions here.</p></noscript>
+  <p class="weather-credit"><a href="https://open-meteo.com/">Weather data by Open-Meteo</a></p>
+  {% else %}
+  <p class="weather-status">Weather is offline.</p>
+  {% endif %}
+</section>

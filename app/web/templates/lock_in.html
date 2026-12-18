@@ -1,0 +1,49 @@
+<div class="lock-in-toolbar">
+  <details class="lock-in" data-lock-in data-focus-csrf="{{ csrf_token }}"{% if sample_mode %} data-sample-mode{% endif %} hidden>
+    <summary class="lock-in-summary" data-lock-in-summary>
+      <span>Lock In</span>
+      <span class="lock-in-summary-time" data-lock-in-summary-time>25:00</span>
+      <span class="lock-in-summary-phase" data-lock-in-summary-phase>Focus</span>
+    </summary>
+    <section class="panel lock-in-panel" aria-labelledby="lock-in-heading">
+      <h2 id="lock-in-heading">Focus timer</h2>
+      <p class="lock-in-time" data-lock-in-time role="timer" aria-label="Time remaining">25:00</p>
+      <p class="lock-in-status" data-lock-in-status role="status">Ready to focus</p>
+      <p class="lock-in-task-label" data-lock-in-task hidden></p>
+      <div class="lock-in-resume" data-focus-resume role="status" hidden>
+        <strong data-focus-resume-label>Pick up here</strong>
+        <span data-focus-resume-text></span>
+      </div>
+      <div class="lock-in-actions">
+        <button type="button" data-timer-action="start">Start</button>
+        <button type="button" data-timer-action="pause" hidden>Pause</button>
+        <button type="button" data-timer-action="resume" hidden>Resume</button>
+        <button type="button" class="quiet" data-timer-action="reset" hidden>Reset</button>
+      </div>
+      <div class="lock-in-save">
+        <p id="lock-in-pending" class="lock-in-pending" data-focus-pending hidden></p>
+        <label class="lock-in-bookmark" data-focus-bookmark-field hidden>
+          <span>Focus bookmark (optional)</span>
+          <textarea data-focus-bookmark rows="2" maxlength="180" autocomplete="off" placeholder="Where should you pick up next time?"></textarea>
+          <small data-focus-bookmark-hint></small>
+        </label>
+        <button type="button" class="quiet" data-focus-save aria-describedby="lock-in-pending" hidden>Save focus session</button>
+        <button type="button" class="quiet" data-focus-discard aria-describedby="lock-in-pending" hidden>Discard session</button>
+      </div>
+      <p class="lock-in-notice" data-lock-in-notice role="status"></p>
+      <a data-focus-class-link href="/priorities#focus-history" hidden>Review bookmark or assign a class</a>
+      <a class="lock-in-goal" data-lock-in-goal href="/priorities#focus-goal">Weekly focus goal</a>
+      <details class="lock-in-options">
+        <summary>Timer settings</summary>
+        <form class="stack-form lock-in-settings" data-lock-in-settings>
+          <div class="lock-in-durations">
+            <label>Focus (minutes)<input type="number" inputmode="numeric" name="focusMinutes" min="1" max="120" step="1" value="25" required></label>
+            <label>Break (minutes)<input type="number" inputmode="numeric" name="breakMinutes" min="1" max="60" step="1" value="5" required></label>
+          </div>
+          <label class="lock-in-chime"><input type="checkbox" name="chime"><span>Play a chime</span></label>
+          <button type="submit" class="quiet">Save timer settings</button>
+        </form>
+      </details>
+    </section>
+  </details>
+</div>

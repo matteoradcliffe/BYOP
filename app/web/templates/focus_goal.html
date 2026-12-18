@@ -1,0 +1,30 @@
+<div class="focus-goal" id="focus-goal">
+  {% if focus_goal %}
+  <div data-weekly-focus-progress>
+    <div class="focus-goal-heading">
+      <strong>Weekly focus goal</strong>
+      <span data-weekly-focus-total>{{ focus_goal.summary }}</span>
+    </div>
+    <progress aria-label="Weekly focus goal in minutes" max="{{ focus_goal.target }}" value="{{ [focus_goal.minutes, focus_goal.target]|min }}"></progress>
+    <div class="focus-goal-detail">
+      <span data-weekly-focus-note>{{ focus_goal.note }}</span>
+      {% if calendar_editor_available %}<a href="/calendar?view=day#calendar-focus">Find focus time</a>{% endif %}
+    </div>
+  </div>
+  {% endif %}
+  {% if current_path == '/priorities' %}
+  <details>
+    <summary>{{ 'Edit weekly goal' if focus_goal else 'Set a weekly focus goal' }}</summary>
+    <p id="focus-goal-help">All saved Lock In sessions count. Progress starts fresh each Monday and your target carries over.</p>
+    <form method="post" action="/focus-goal">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <label for="focus-goal-minutes">Minutes per week</label>
+      <input id="focus-goal-minutes" name="minutes" type="number" inputmode="numeric" min="1" max="10080" step="1" value="{{ focus_goal.target if focus_goal else '' }}" placeholder="300" aria-describedby="focus-goal-help" required>
+      <button type="submit" name="action" value="save">Save goal</button>
+      {% if focus_goal %}<button class="quiet" type="submit" name="action" value="clear" formnovalidate>Clear goal</button>{% endif %}
+    </form>
+  </details>
+  {% else %}
+  <a href="/priorities#focus-goal">{{ 'Edit weekly goal' if focus_goal else 'Set a weekly focus goal' }}</a>
+  {% endif %}
+</div>

@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block page_scripts %}
+<link rel="stylesheet" href="/static/analytics.css">
+<script type="module" src="/static/focus_pages.mjs"></script>
+{% endblock %}
+
+{% macro span(period) -%}
+{{ period.start.strftime('%b') }} {{ period.start.day }} – {{ period.end.strftime('%b') }} {{ period.end.day }}
+{%- endmacro %}
+
+{% macro detail(day) %}
+<div>
+  <strong>{{ day.day.strftime('%a, %b') }} {{ day.day.day }}</strong>
+  <span>{{ day.focus_minutes }} min · {{ day.sessions }} {{ 'session' if day.sessions == 1 else 'sessions' }}</span>
+  <span>{{ day.tasks }} completed · {{ money(day.spent_cents) }} spent</span>
+  <span>{% for emoji, count in day.moods %}{{ emoji }} {{ mood_names[emoji] }} × {{ count }}{{ ' · ' if not loop.last else '' }}{% else %}No diary moods{% endfor %}</span>
+</div>
+{% endmacro %}
+
+{% block content %}
+<div data-focus-refresh role="status"></div>
+<div class="analytics" data-focus-page>
+  <header class="page-head">
+    <div><h1>Personal Analytics</h1><p>{{ span(current) }} compared with {{ span(previous) }} · Includes today so far</p></div>
+    <nav class="analytics-period" aria-label="Comparison period">
+      {% for n in (7, 28) %}<a href="/analytics?days={{ n }}&amp;metric={{ selected.key }}"{% if n == days %} aria-current="true"{% endif %}>{{ n }} days</a>{% endfor %}
+    </nav>
+  </header>
+  <nav class="analytics-metrics" aria-label="Choose a daily comparison">
+    {% for metric in metrics %}
+      <a class="panel" href="/analytics?days={{ days }}&amp;metric={{ metric.key }}"{% if selected == metric %} aria-current="true"{% endif %}>
+        {{ metric.label }}<strong>{{ metric.display(current) }}</strong>
+        <small>Previously {{ metric.display(previous) }}</small>
+      </a>
+    {% endfor %}
+  </nav>
+  <div class="analytics-grid">
+    <section class="panel" aria-labelledby="analytics-trend">
+      <div class="panel-head"><h2 id="analytics-trend">{{ selected.label }} by day</h2></div>
+      <p class="analytics-key"><span>{{ span(current) }}</span><span>{{ span(previous) }}</span></p>
+      <p>Open a day to compare all four measures with the same weekday {{ days }} days earlier.</p>
+      {% if not maximum %}<p>No {{ selected.label|lower }} recorded in either period.</p>{% endif %}
+      {% for recent, prior in pairs %}
+      <details class="analytics-day" id="day-{{ recent.day }}">
+        <summary>
+          <time datetime="{{ recent.day }}">{{ recent.day.strftime('%a') }} <small>{{ recent.day.strftime('%b') }} {{ recent.day.day }}</small></time>
+          <svg class="analytics-bars" width="100%" height="27" aria-hidden="true">
+            {% if maximum %}
+              <rect width="{{ 100 * selected.value(recent) / maximum }}%" height="11" rx="2"></rect>
+              <rect y="16" width="{{ 100 * selected.value(prior) / maximum }}%" height="11" rx="2"></rect>
+            {% endif %}
+          </svg>
+          <span class="analytics-values">
+            <strong>{{ selected.display(recent) }}</strong>
+            <small><span class="sr-only">Previously </span>{{ selected.display(prior) }}</small>
+          </span>
+        </summary>
+        <div class="analytics-detail">{{ detail(recent) }}{{ detail(prior) }}</div>
+      </details>
+      {% endfor %}
+    </section>
+    <aside>
+      <section class="panel">
+        <div class="panel-head"><h2>Diary moods</h2><a href="/diary">Diary</a></div>
+        {% if current_moods or previous_moods %}
+          <table>
+            <thead><tr><th>Mood</th><th>Now</th><th>Prior</th></tr></thead>
+            <tbody>
+            {% for emoji, name in mood_names.items() if emoji in current_moods or emoji in previous_moods %}
+              <tr><th scope="row">{{ emoji }} {{ name }}</th><td>{{ current_moods.get(emoji, 0) }}</td><td>{{ previous_moods.get(emoji, 0) }}</td></tr>
+            {% endfor %}
+            </tbody>
+          </table>
+          <p>Each diary entry with a mood counts once.</p>
+        {% else %}
+          <p>Save a mood on a diary entry to see it here.</p>
+        {% endif %}
+      </section>
+      <section class="panel">
+        <h2>What counts</h2>
+        <p>Focus time comes from saved Lock In sessions. To-dos count by completion date. Spending includes recorded expenses.</p>
+        <p>Only saved mood labels and dates are used from Diary.</p>
+        <div class="analytics-links"><a href="/week-planner">Smart Week Planner</a><a href="/weekly-review">Weekly Review</a></div>
+      </section>
+    </aside>
+  </div>
+</div>
+{% endblock %}

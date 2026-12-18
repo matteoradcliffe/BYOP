@@ -1,0 +1,15 @@
+{% macro check(row, day, home=false) %}
+  {% set habit = row.habit %}
+  {% set done = day in habit.completed %}
+  <form method="post" action="/habits/{{ habit.id }}/check" class="habit-check-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <input type="hidden" name="day" value="{{ day }}">
+    <input type="hidden" name="done" value="{{ '0' if done else '1' }}">
+    <input type="hidden" name="source" value="{{ 'home' if home else 'habits' }}">
+    <button type="submit" class="habit-check" aria-pressed="{{ 'true' if done else 'false' }}"
+            aria-label="{{ habit.title }} · {{ day.strftime('%A, %B') }} {{ day.day }}">
+      <span class="habit-mark" aria-hidden="true"></span>
+      {% if home %}<span class="habit-name">{{ habit.title }}</span>{% endif %}
+    </button>
+  </form>
+{% endmacro %}

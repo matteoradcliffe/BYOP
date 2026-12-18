@@ -1,0 +1,37 @@
+.weekly-review { max-width: 68rem; }
+.weekly-review .page-head { flex-wrap: wrap; gap: .8rem; }
+.review-actions { display: flex; align-items: center; gap: .4rem 1rem; flex-wrap: wrap; font-size: .9rem; font-weight: 650; }
+.review-actions a { display: inline-flex; align-items: center; min-height: 44px; }
+.review-metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0 0 1rem; border: 1px solid var(--line); border-radius: 7px; background: var(--surface); }
+.review-metrics > div { min-width: 0; padding: .75rem 1rem; }
+.review-metrics > div + div { border-left: 1px solid var(--line); }
+.review-metrics dt, .review-note, .review-list span, .review-list time, .review-current-picks small { color: var(--muted); font-size: .84rem; }
+.review-metrics dd { margin: .1rem 0 0; font-size: 1.18rem; font-weight: 750; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.review-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 1rem; }
+.review-stack { display: grid; gap: 1rem; }
+.weekly-review .panel-head { margin-bottom: .65rem; }
+.weekly-review h3 { margin: 1rem 0 .35rem; font-size: .95rem; }
+.review-form { margin-top: .8rem; }
+.review-form select { min-height: 44px; }
+.review-form button { min-height: 44px; justify-self: start; }
+.review-current-picks { margin: 0; padding-left: 1.35rem; overflow-wrap: anywhere; }
+.review-note { margin: .3rem 0; }
+.review-list { margin: .3rem 0 0; padding: 0; list-style: none; }
+.review-list > li, .review-focus > div { display: flex; justify-content: space-between; gap: .3rem .85rem; padding: .65rem 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+.review-list li:last-child, .review-focus div:last-child { padding-bottom: 0; }
+.review-list time, .review-focus dd, .review-money { flex-shrink: 0; text-align: right; font-variant-numeric: tabular-nums; }
+.review-focus dd { margin: 0; }
+.review-list span { display: block; }
+.review-list a, .review-list .review-money { font-weight: 700; }
+.review-list .review-money span { font-weight: 400; }
+@media (max-width: 900px) { .shell:has(.weekly-review) { grid-template-rows: auto 1fr; } }
+@media (max-width: 740px) { .review-grid { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 540px) {
+  .review-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .review-metrics > div:nth-child(3) { border-left: 0; }
+  .review-metrics > div:nth-child(n+3) { border-top: 1px solid var(--line); }
+}
+@media (max-width: 370px) {
+  .review-list > li { flex-wrap: wrap; }
+  .review-list time, .review-list .review-money { text-align: left; }
+}

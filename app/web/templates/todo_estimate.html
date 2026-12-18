@@ -1,0 +1,6 @@
+{% macro estimate_field(value='') %}
+  <label class="todo-estimate">Time estimate (minutes, optional)
+    <input type="number" name="estimate_minutes" value="{{ value or '' }}" min="1" max="10080" step="1" inputmode="numeric" placeholder="e.g. 90">
+    <small>Estimate the full task. Saved Lock In minutes count toward it.</small>
+  </label>
+{% endmacro %}

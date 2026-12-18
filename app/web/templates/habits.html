@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+{% from "habit_check.html" import check with context %}
+{% block page_scripts %}
+<link rel="stylesheet" href="/static/habits.css">
+<script type="module" src="/static/habits.mjs"></script>
+{% endblock %}
+
+{% macro settings(habit=none) %}
+  <form class="habit-settings" method="post" action="{{ '/habits/' ~ habit.id ~ '/edit' if habit else '/habits' }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label>Habit name
+      <input name="title" maxlength="{{ title_limit }}" value="{{ habit.title if habit else '' }}" placeholder="Read for 15 minutes" required>
+    </label>
+    <fieldset>
+      <legend>Repeat on</legend>
+      <div class="habit-weekdays">
+        {% for name in ('Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun') %}
+        <label><input type="checkbox" name="weekdays" value="{{ loop.index0 }}"{% if not habit or loop.index0 in habit.weekdays %} checked{% endif %}>{{ name }}</label>
+        {% endfor %}
+      </div>
+    </fieldset>
+    <button type="submit">{{ 'Save changes' if habit else 'Add habit' }}</button>
+  </form>
+{% endmacro %}
+
+{% macro archive(habit) %}
+  <form method="post" action="/habits/{{ habit.id }}/archive" class="habit-archive">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <button type="submit" name="archived" value="{{ '0' if habit.archived else '1' }}" class="quiet">{{ 'Restore' if habit.archived else 'Archive habit' }}</button>
+  </form>
+{% endmacro %}
+
+{% macro week_row(row) %}
+{% set habit = row.habit %}
+<article class="habit-row" id="habit-{{ habit.id }}" data-habit-row>
+  <div class="habit-item">
+    <div>
+      <h3>{{ habit.title }}</h3>
+      <div class="habit-stats">
+        <span><strong data-week-done>{{ row.week_done }}</strong> / <span data-week-total>{{ row.week_total }}</span> check-ins</span>
+        <span>Streak <strong data-streak>{{ row.streak }}</strong></span>
+        <span>Best <strong data-best>{{ row.best }}</strong></span>
+      </div>
+    </div>
+    <div class="habit-days">
+      {% for day in habits.days %}
+      {% set scheduled = habit.scheduled(day) %}
+      {% set label = day.strftime('%A, %B') ~ ' ' ~ day.day %}
+      <div class="habit-day"{% if day == habits.today %} aria-current="date"{% endif %}>
+        <time datetime="{{ day }}">{{ day.strftime('%a') }} <b>{{ day.day }}</b></time>
+        {% if not scheduled %}
+          <span class="habit-rest" title="Not scheduled"><span aria-hidden="true">–</span><span class="sr-only">{{ label }} · Not scheduled</span></span>
+        {% elif day > habits.today or habit.archived %}
+          <span class="habit-fixed" title="{{ 'Upcoming' if day > habits.today else 'Archived' }}">
+            <span aria-hidden="true">{{ '✓' if day in habit.completed else '○' }}</span>
+            <span class="sr-only">{{ label }} · {{ 'Upcoming' if day > habits.today else 'Complete' if day in habit.completed else 'Missed' }}</span>
+          </span>
+        {% else %}
+          {{ check(row, day) }}
+        {% endif %}
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% if not habits.following %}
+    {% if not habit.archived %}
+    <details class="habit-edit">
+      <summary>Edit habit</summary>
+      <p>Schedule changes start today. Earlier check-ins stay in your history.</p>
+      {{ settings(habit) }}
+      {{ archive(habit) }}
+    </details>
+    {% else %}
+    {{ archive(habit) }}
+    {% endif %}
+  {% endif %}
+</article>
+{% endmacro %}
+
+{% block content %}
+{% set start, end = habits.days[0], habits.days[-1] %}
+<div class="habit-page" data-habit-board>
+  <header class="page-head">
+    <div><h1>Habit Tracker</h1><p>Check off the days you planned. Rest days keep your streak going.</p></div>
+    <a href="/weekly-review#review-habits">Weekly Review</a>
+  </header>
+  {% include "personal_tabs.html" %}
+  {% if not habits.following %}
+  <details class="panel habit-new" id="new-habit"{% if not habits.active %} open{% endif %}>
+    <summary>Add a habit</summary>
+    {{ settings() }}
+  </details>
+  {% endif %}
+  <section class="panel habit-week" id="habit-week" aria-labelledby="habit-week-title">
+    <div class="panel-head">
+      <div>
+        <p class="eyebrow">{{ 'History' if habits.following else 'This week' }}</p>
+        <h2 id="habit-week-title">{{ start.strftime('%b') }} {{ start.day }}{% if start.year != end.year %}, {{ start.year }}{% endif %} – {{ end.strftime('%b') }} {{ end.day }}, {{ end.year }}</h2>
+      </div>
+      <nav aria-label="Browse habit history">
+        {% if habits.previous %}<a class="quiet" href="/habits?week={{ habits.previous }}" aria-label="Previous week">‹</a>{% endif %}
+        {% if habits.following %}
+          <a class="quiet" href="/habits">This week</a>
+          <a class="quiet" href="/habits?week={{ habits.following }}" aria-label="Next week">›</a>
+        {% endif %}
+      </nav>
+    </div>
+    {% if habits.week_total %}
+    <div class="habit-meter">
+      <progress data-week-progress aria-label="Weekly habit check-ins" value="{{ habits.week_done }}" max="{{ habits.week_total }}"></progress>
+      <span><strong data-total-done>{{ habits.week_done }}</strong> of <span data-total-planned>{{ habits.week_total }}</span> check-ins</span>
+    </div>
+    {% endif %}
+    <div class="habit-feedback" role="status"></div>
+    {% for row in habits.active %}
+      {{ week_row(row) }}
+    {% else %}
+      <p class="empty">{{ 'No active habits for this week.' if habits.following or habits.archived else 'Add your first habit above to start tracking it here and on Home.' }}</p>
+    {% endfor %}
+    {% if habits.active %}
+      <p class="habit-help">Select a scheduled day to check it off or undo it. {% if habits.following %}Streaks show where you stood at the end of this week.{% else %}A streak counts consecutive scheduled days you completed. Today stays open until midnight.{% endif %}</p>
+    {% endif %}
+  </section>
+  {% if habits.archived %}
+  <details class="panel habit-archived" id="archived-habits"{% if habits.following or not habits.active %} open{% endif %}>
+    <summary>Archived habits ({{ habits.archived|length }})</summary>
+    {% for row in habits.archived %}{{ week_row(row) }}{% endfor %}
+  </details>
+  {% endif %}
+</div>
+{% endblock %}

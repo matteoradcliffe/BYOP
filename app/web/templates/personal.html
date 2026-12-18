@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% macro fields(action, id='', collection='') %}
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+<input type="hidden" name="revision" value="{{ revision }}">
+<input type="hidden" name="action" value="{{ action }}">
+<input type="hidden" name="id" value="{{ id }}">
+<input type="hidden" name="collection" value="{{ collection }}">
+{% endmacro %}
+{% macro source_link(key) %}
+{% if library.sources.get(key) and library.sources[key].url %}<a class="personal-source" href="{{ library.sources[key].url }}" target="_blank" rel="noopener noreferrer">Open original Google Doc ↗</a>{% endif %}
+{% endmacro %}
+{% macro idea_form(item=none) %}
+<form method="post" action="/personal/save" class="stack-form personal-form">
+  {{ fields('idea', item.id if item else '') }}
+  <label>Idea or working title<input name="title" value="{{ item.title if item else '' }}" placeholder="What do you want to share?" maxlength="300" required></label>
+  <fieldset class="platform-picker"><legend>Where will it go?</legend>
+    {% for platform in platforms %}<label><input type="checkbox" name="platforms" value="{{ platform }}" {% if item and platform in item.platforms %}checked{% endif %}>{{ platform }}</label>{% endfor %}
+  </fieldset>
+  <label>Status<select name="status">{% for status in statuses %}<option{% if item and item.status == status %} selected{% endif %}>{{ status }}</option>{% endfor %}</select></label>
+  <label>Notes, hook, or outline<textarea name="notes" rows="4" maxlength="5000" placeholder="Keep a hook, talking points, or a shot idea here.">{{ item.notes if item else '' }}</textarea></label>
+  <button type="submit">{{ 'Save changes' if item else 'Save idea' }}</button>
+</form>
+{% endmacro %}
+{% macro remove_form(item, collection) %}
+<form method="post" action="/personal/save" class="personal-remove">
+  {{ fields('delete', item.id, collection) }}
+  <button type="submit" class="quiet" data-confirm="Remove this {{ 'idea' if collection == 'ideas' else 'video link' }}?">Remove {{ 'idea' if collection == 'ideas' else 'link' }}</button>
+</form>
+{% endmacro %}
+{% block content %}
+<header class="page-head personal-head"><div><p class="eyebrow">A little more me</p><h1>Personal</h1><p>My routines, my ideas, and the things I make.</p></div><a class="personal-plan-link" href="/goals">Timeline &amp; Wishlist ↗</a></header>
+{% include "personal_tabs.html" %}
+
+{% if active_view == 'workouts' %}
+<div class="personal-section-head"><div><p class="eyebrow">Training notebook</p><h2>Show up. Put in the work.</h2><p>Open a routine for your exercise list, in order.</p></div>{{ source_link('workouts') }}</div>
+<div class="workout-grid">
+{% for routine in library.workouts %}
+<details class="panel workout-card" {% if loop.first %}open{% endif %}>
+  <summary><span class="routine-number">{{ '%02d'|format(loop.index) }}</span><span><strong>{{ routine.title }}</strong><small>{{ routine.steps|length }} exercises &amp; steps</small></span><span class="routine-toggle" aria-hidden="true">+</span></summary>
+  <div class="routine-body"><ol class="routine-steps">{% for step in routine.steps %}<li>{{ step }}</li>{% endfor %}</ol>
+    <details class="personal-editor"><summary>Edit routine</summary>
+      <form method="post" action="/personal/save" class="stack-form personal-form">
+        {{ fields('routine', routine.id, 'workouts') }}
+        <label>Routine name<input name="title" value="{{ routine.title }}" maxlength="120" required></label>
+        <label>Exercises, one per line<textarea name="lines" rows="10" maxlength="12000" required>{{ routine.steps|join('\n') }}</textarea></label>
+        <button type="submit">Save routine</button>
+      </form>
+    </details>
+  </div>
+</details>
+{% else %}<p class="empty">Your workout routines will live here.</p>{% endfor %}
+</div>
+{% elif active_view == 'skincare' %}
+<div class="personal-section-head"><div><p class="eyebrow">Everyday care</p><h2>A small routine. A little consistency.</h2><p>Morning and night, easy to find.</p></div>{{ source_link('skincare') }}</div>
+<div class="skincare-grid">
+{% for routine in library.skincare %}
+<section class="panel skincare-card"><p class="eyebrow">{{ 'Start the day' if loop.first else 'Wind down' }}</p><h3>{{ routine.title }}</h3>
+  <ol class="routine-steps">{% for step in routine.steps %}<li>{{ step }}</li>{% endfor %}</ol>
+  <details class="personal-editor"><summary>Edit routine</summary>
+    <form method="post" action="/personal/save" class="stack-form personal-form">
+      {{ fields('routine', routine.id, 'skincare') }}
+      <label>Routine name<input name="title" value="{{ routine.title }}" maxlength="120" required></label>
+      <label>Steps, one per line<textarea name="lines" rows="8" maxlength="12000" required>{{ routine.steps|join('\n') }}</textarea></label>
+      <button type="submit">Save routine</button>
+    </form>
+  </details>
+</section>
+{% else %}<p class="empty">Your morning and night routines will live here.</p>{% endfor %}
+</div>
+{% else %}
+<div class="personal-section-head"><div><p class="eyebrow">Make something worth sharing</p><h2>Content, in my own voice.</h2><p>A home for the next idea and everything already made.</p></div></div>
+<div class="content-lanes">
+  <section><span class="eyebrow">Life &amp; family</span><h3>Instagram &amp; Facebook</h3><p>My life, my family, who I am, and moments worth keeping.</p></section>
+  <section><span class="eyebrow">Fitness, mindset &amp; advice</span><h3>TikTok, Snapchat &amp; YouTube Shorts</h3><p>Training, lessons learned, encouragement, and advice I want to share.</p></section>
+  <section><span class="eyebrow">Professional development</span><h3>LinkedIn &amp; GitHub</h3><p>Career updates, networking, and professional growth on LinkedIn; projects and skills on GitHub.</p>{% if professional_links %}<div class="professional-links">{% for link in professional_links %}<a href="{{ link.url }}" target="_blank" rel="noopener noreferrer">{{ link.label }} ↗</a>{% endfor %}</div>{% endif %}</section>
+</div>
+<section class="personal-ideas">
+  <div class="panel-head"><h2>The next thing to make <span class="personal-count">{{ library.ideas|length }}</span></h2></div>
+  <details class="panel personal-add"><summary>+ Add a content idea</summary>{{ idea_form() }}</details>
+  <div class="idea-grid">
+  {% for item in library.ideas %}
+  <article class="panel idea-card"><div class="idea-meta"><span class="badge normal">{{ item.status }}</span><span>{{ item.platforms|join(' · ') }}</span></div><h3>{{ item.title }}</h3>{% if item.notes %}<p class="idea-notes">{{ item.notes }}</p>{% endif %}
+    <details class="personal-editor"><summary>Edit idea</summary>{{ idea_form(item) }}{{ remove_form(item, 'ideas') }}</details>
+  </article>
+  {% else %}<div class="personal-empty"><h3>Start with one idea.</h3><p>A gym clip, a moment with family, or a professional milestone. Save it here when it comes to you.</p></div>{% endfor %}
+  </div>
+</section>
+<section class="personal-archive">
+  <div class="personal-section-head"><div><p class="eyebrow">Long-form content</p><h2>My YouTube videos <span class="personal-count">{{ library.videos|length }}</span></h2><p>A home for longer videos: vlogs, travel, life experiences, gaming, and whatever I want to share.</p></div>{{ source_link('videos') }}</div>
+  <div class="archive-tools">
+    <form method="get" action="/personal" class="search-bar"><input type="hidden" name="view" value="content"><label>Find a video<input type="search" name="q" value="{{ query }}" placeholder="Search titles…" maxlength="300"></label><button type="submit">Search</button>{% if query %}<a href="/personal?view=content">Clear</a>{% endif %}</form>
+    <details class="panel personal-add"><summary>+ Add a YouTube video</summary><form method="post" action="/personal/save" class="stack-form personal-form">
+      {{ fields('video') }}<label>Video title<input name="title" maxlength="300" required></label><label>YouTube link<input name="url" type="url" maxlength="2000" placeholder="YouTube video URL" required></label><button type="submit">Save video</button>
+    </form></details>
+  </div>
+  <div class="video-list">
+  {% for item in videos %}
+  <article class="video-row"><span class="video-mark" aria-hidden="true">▶</span><div class="video-main"><h3>{% if item.url %}<a href="{{ item.url }}" target="_blank" rel="noopener noreferrer">{{ item.title }} ↗</a>{% else %}{{ item.title }}{% endif %}</h3><span class="meta">YouTube</span></div>
+    <details class="personal-editor video-editor"><summary>Edit</summary><form method="post" action="/personal/save" class="stack-form personal-form">{{ fields('video', item.id) }}<label>Video title<input name="title" value="{{ item.title }}" maxlength="300" required></label><label>YouTube link<input name="url" type="url" value="{{ item.url }}" maxlength="2000" required></label><button type="submit">Save video</button></form>{{ remove_form(item, 'videos') }}</details>
+  </article>
+  {% else %}<p class="empty">{{ 'No videos match that search.' if query else 'Add your first video above.' }}</p>{% endfor %}
+  </div>
+</section>
+{% endif %}
+{% endblock %}

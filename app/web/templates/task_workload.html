@@ -1,0 +1,48 @@
+{% macro task_row(item) %}
+  {% set task = item.todo %}
+  <li class="workload-row">
+    <div class="workload-title">
+      <a href="/priorities?estimate={{ task.todo_id }}#todo-{{ task.todo_id }}">{{ task.title }}</a>
+      {% if task.due_at %}<small>Due {{ task.due_at|replace('T', ' ') }}</small>{% endif %}
+    </div>
+    <div class="workload-progress">
+      <small>{{ item.logged_minutes }} of {{ task.estimate_minutes }} min logged</small>
+      <progress max="{{ task.estimate_minutes }}" value="{{ [item.logged_minutes, task.estimate_minutes]|min }}" aria-label="Logged minutes for {{ task.title }}"></progress>
+    </div>
+    <div class="workload-plan">
+      {% if not item.remaining_minutes %}
+        <strong>Estimate reached</strong>
+      {% elif calendar_notice %}
+        <strong class="workload-remaining">{{ item.remaining_minutes }} min left</strong>
+        <small>Calendar unavailable</small>
+      {% elif item.unplanned_minutes %}
+        <strong class="workload-gap">{{ item.unplanned_minutes }} min unplanned</strong>
+      {% elif item.suggested_minutes %}
+        <strong>Covered if added</strong>
+      {% else %}
+        <strong>Time booked</strong>
+      {% endif %}
+      {% if not calendar_notice and (item.remaining_minutes or item.booked_minutes) %}
+        <small>{{ item.booked_minutes }} min booked · {{ item.suggested_minutes }} min suggested</small>
+      {% endif %}
+    </div>
+  </li>
+{% endmacro %}
+<section class="panel task-workload" id="task-workload" aria-labelledby="workload-heading">
+  <div class="panel-head">
+    <h2 id="workload-heading">Task workload</h2>
+    <a href="/priorities">Edit estimates</a>
+  </div>
+  {% set ordered = plan.workload|sort(attribute='unplanned_minutes', reverse=true) if not calendar_notice else plan.workload %}
+  <ul role="list">{% for item in ordered[:3] %}{{ task_row(item) }}{% endfor %}</ul>
+  {% if ordered|length > 3 %}
+    <details id="more-task-estimates">
+      <summary>More tasks ({{ ordered|length - 3 }})</summary>
+      <ul role="list">{% for item in ordered[3:] %}{{ task_row(item) }}{% endfor %}</ul>
+    </details>
+  {% endif %}
+  <p>Logged time includes all saved sessions for each task. Booked time counts only the minutes left in linked focus blocks this week, excluding conflicts and time past an upcoming deadline.</p>
+  {% if not calendar_notice and plan.goal_minutes and plan.workload|sum(attribute='unplanned_minutes') and plan.unplanned_minutes == 0 %}
+    <p>Your weekly goal limits suggestions. <a href="/priorities#focus-goal">Review the goal</a> to plan more time.</p>
+  {% endif %}
+</section>

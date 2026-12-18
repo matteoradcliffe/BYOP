@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+{% block page_scripts %}<link rel="stylesheet" href="/static/weekly_review.css">{% endblock %}
+
+{% macro activity_list(items, empty_label) %}
+  {% if items %}
+    <ul class="review-list" role="list">
+      {% for item in items %}
+        <li>
+          <div><a href="{{ item.href }}">{{ item.title }}</a>{% if item.detail %}<span>{{ item.detail }}</span>{% endif %}</div>
+          <time datetime="{{ item.when.isoformat() if item.timed else item.when.date().isoformat() }}">{{ item.date_label }}</time>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p class="review-note">{{ empty_label }}</p>
+  {% endif %}
+{% endmacro %}
+
+{% block content %}
+<div class="weekly-review">
+  <header class="page-head">
+    <div><h1>Weekly Review</h1><p>{{ current_week_label }}</p></div>
+    <nav class="review-actions" aria-label="Weekly tools">
+      <a href="/analytics">Personal Analytics</a>
+      <a class="button-link quiet" href="/week-planner">Smart Week Planner</a>
+    </nav>
+  </header>
+
+  <dl class="review-metrics" aria-label="Weekly summary">
+    <div><dt>Completed this week</dt><dd>{{ completed|length }}</dd></div>
+    <div><dt>Overdue to-dos</dt><dd>{{ overdue|length }}</dd></div>
+    <div><dt>Focus this week</dt><dd data-weekly-focus-minutes>{{ focus_minutes }} min</dd></div>
+    <div><dt>Spent this week</dt><dd>{{ money(weekly_spent) }}</dd></div>
+  </dl>
+
+  <div class="review-grid">
+    <section class="panel" aria-labelledby="review-priorities-title">
+      <div class="panel-head"><h2 id="review-priorities-title">Next week’s priorities</h2><a href="/priorities">Priorities</a></div>
+      <p class="review-note">{{ next_week_label }}</p>
+      {% if open_tasks or selected %}
+        <form action="/weekly-review" method="post" class="stack-form review-form">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <input type="hidden" name="week_of" value="{{ next_week.isoformat() }}">
+          {% for field in priority_fields %}
+            {% set active_task = selected[loop.index0] if loop.index0 < selected|length else "" %}
+            <label>Priority {{ loop.index }}
+              <select name="{{ field }}">
+                <option value="">Choose a to-do</option>
+                {% for todo in open_tasks %}
+                  <option value="{{ todo.todo_id }}"{% if todo.todo_id == active_task %} selected{% endif %}>{{ todo.title }}</option>
+                {% endfor %}
+              </select>
+            </label>
+          {% endfor %}
+          <button type="submit">Save priorities</button>
+        </form>
+      {% else %}
+        <p class="review-note">Add an open to-do to choose a priority.</p>
+      {% endif %}
+      {% if this_week_priorities %}
+        <h3>This week’s priorities</h3>
+        <ol class="review-current-picks">
+          {% for todo in this_week_priorities %}
+            <li><a href="/priorities#todo-{{ todo.todo_id }}">{{ todo.title }}</a>{% if todo.completed %} <small>Completed</small>{% endif %}</li>
+          {% endfor %}
+        </ol>
+      {% endif %}
+    </section>
+
+    <section class="panel" aria-labelledby="review-upcoming-title">
+      <div class="panel-head"><h2 id="review-upcoming-title">Next seven days</h2><a href="/calendar">Calendar</a></div>
+      <p class="review-note">{{ upcoming_label }}</p>
+      {% if calendar_notice %}<p class="review-note">{{ calendar_notice }}</p>{% endif %}
+      {{ activity_list(upcoming, "No upcoming to-dos, events or unpaid bills.") }}
+    </section>
+
+    <section class="panel" aria-labelledby="review-tasks-title">
+      <div class="panel-head"><h2 id="review-tasks-title">To-do activity</h2><a href="/priorities">View to-dos</a></div>
+      <h3>Overdue</h3>
+      {{ activity_list(overdue, "No overdue to-dos.") }}
+      <h3>Completed this week</h3>
+      {{ activity_list(completed, "No to-dos completed this week.") }}
+    </section>
+
+    <div class="review-stack">
+      {% if habits.active or habits.week_due %}
+      <section class="panel" id="review-habits" aria-labelledby="review-habit-title">
+        <div class="panel-head"><h2 id="review-habit-title">Habits</h2><a href="/habits">Habit Tracker</a></div>
+        <p class="review-note">{{ habits.week_done }} of {{ habits.week_due }} scheduled check-ins through today</p>
+        <dl class="review-list review-focus">
+          {% for row in habits.active + habits.archived if row.week_due %}
+          <div><dt>{{ row.habit.title }}{% if row.habit.archived %} (archived){% endif %}</dt><dd>{{ row.week_done }} / {{ row.week_due }}</dd></div>
+          {% endfor %}
+        </dl>
+      </section>
+      {% endif %}
+      <section class="panel" aria-labelledby="review-focus-title">
+        <div class="panel-head"><h2 id="review-focus-title">Focus by class</h2><a href="/priorities#focus-history">Focus history</a></div>
+        {% include "focus_goal.html" %}
+        <dl class="review-list review-focus" data-weekly-focus-classes{% if not focus %} hidden{% endif %}>
+          {% for label, minutes in focus %}<div><dt>{{ label }}</dt><dd>{{ minutes }} min</dd></div>{% endfor %}
+        </dl>
+        <p class="review-note" data-weekly-focus-empty{% if focus %} hidden{% endif %}>No focus sessions logged this week.</p>
+      </section>
+
+      <section class="panel" aria-labelledby="review-budget-title">
+        <div class="panel-head"><h2 id="review-budget-title">Spending vs. budget</h2><a href="/budget">Budget</a></div>
+        {% include "payday_summary.html" %}
+        <ul class="review-list" role="list">
+          {% for row in spending %}
+            <li>
+              <div>
+                <a href="/budget?month={{ row.month }}#budget-categories">{{ row.label }}</a>
+                {% if row.monthly_limit is not none %}
+                  <span>{{ money(row.limited_spent) }} of {{ money(row.monthly_limit) }} spent in categories with limits</span>
+                {% else %}
+                  <span>No spending limits set for this month.</span>
+                {% endif %}
+              </div>
+              <div class="review-money">{{ money(row.weekly_spent) }}<span>this week</span></div>
+            </li>
+          {% endfor %}
+        </ul>
+      </section>
+    </div>
+  </div>
+</div>
+{% endblock %}

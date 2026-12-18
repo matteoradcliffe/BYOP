@@ -1,0 +1,6 @@
+<nav class="tabs personal-tabs" aria-label="Personal sections">
+  {% for key, label in [('workouts', 'Workouts'), ('skincare', 'Skincare'), ('content', 'Content')] %}
+  <a href="/personal?view={{ key }}" {% if active_view|default('') == key %}aria-current="page"{% endif %}>{{ label }}</a>
+  {% endfor %}
+  <a href="/habits"{% if current_path == '/habits' %} aria-current="page"{% endif %}>Habit Tracker</a>
+</nav>

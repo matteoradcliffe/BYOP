@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% macro resume_cards(items) %}
+<div class="resume-grid">{% for item in items %}
+  <article class="panel resume-card">
+    <div class="resume-meta"><span>{{ item.focus }}</span><span>{{ item.format }}</span></div>
+    <h3>{{ item.title }}</h3>
+    {% if item.variant %}<p class="resume-variant">{{ item.variant }}</p>{% endif %}
+    {% if item.url %}<a class="button-link" href="{{ item.url }}" target="_blank" rel="noopener noreferrer">Open resume ↗</a>{% else %}<p class="empty">No document link saved.</p>{% endif %}
+  </article>
+{% endfor %}</div>
+{% endmacro %}
+{% block content %}
+<header class="page-head applications-head">
+  <div><p class="eyebrow">{{ 'Your career toolkit' if active_view == 'resumes' else 'Google Sheets tracker' }}</p><h1>Applications</h1><p>{{ 'Resume versions for your next opportunity. Open the original in Google Docs.' if active_view == 'resumes' else 'Your application history in one place. Edit the Google Sheet and changes appear here after the next sync.' }}</p></div>
+  {% if sheet_url and active_view != 'resumes' %}<a class="button-link" href="{{ sheet_url }}" target="_blank" rel="noopener noreferrer">Open Google Sheet ↗</a>{% endif %}
+</header>
+<nav class="tabs" aria-label="Application sections">
+  <a href="/applications" {% if active_view == 'applications' %}aria-current="page"{% endif %}>Applications</a>
+  <a href="/applications?view=resumes" {% if active_view == 'resumes' %}aria-current="page"{% endif %}>Resumes <span class="personal-count">{{ resume_count }}</span></a>
+</nav>
+
+{% if active_view == 'resumes' %}
+<div class="personal-section-head"><div><p class="eyebrow">Ready for the next step</p><h2>My resumes</h2><p>Cybersecurity and software engineering versions, together in one place.</p></div></div>
+{% if current_resumes %}{{ resume_cards(current_resumes) }}{% elif not archived_resumes %}<section class="panel"><p class="empty">Your linked resume versions will appear here.</p></section>{% endif %}
+{% if archived_resumes %}<details class="resume-archive panel"><summary>Earlier versions <span class="personal-count">{{ archived_resumes|length }}</span></summary><p class="muted">Previous years, kept for reference.</p>{{ resume_cards(archived_resumes) }}</details>{% endif %}
+<p class="safe-note">Open a resume to edit or download it in Google Docs. New files added to the Drive folder need to be linked here separately.</p>
+{% else %}
+
+<section class="application-summary" aria-label="Application summary">
+  <div><strong>{{ applications|length }}</strong><span>Total applications</span></div>
+  <div><strong>{{ active_count }}</strong><span>Active</span></div>
+  <div><strong>{{ outcome_count }}</strong><span>Completed outcomes</span></div>
+</section>
+
+<section class="sync-banner{% if not sheet_url %} muted-sync{% endif %}">
+  <span class="sync-dot" aria-hidden="true"></span>
+  <div><strong>Google Sheets sync</strong><p>{{ sync_status or 'The Google Sheets connection is not configured in this environment.' }}</p></div>
+</section>
+
+{% if applications %}<section class="applications-list" aria-label="Tracked applications">
+  {% for item in applications %}<article class="application-card">
+    <div class="application-card-head">
+      <div><p class="company-name">{{ item.company }}</p><h2>{{ item.position }}</h2></div>
+      <span class="application-status status-{{ item.status_key }}">{{ item.status }}</span>
+    </div>
+    <dl class="application-meta">
+      <div><dt>Applied</dt><dd>{{ item.applied }}</dd></div>
+      <div><dt>Last updated</dt><dd>{{ item.updated }}</dd></div>
+    </dl>
+    {% if item.details %}<p class="application-details">{{ item.details }}</p>{% endif %}
+    {% if item.portal_url %}<a class="application-link" href="{{ item.portal_url }}" target="_blank" rel="noopener noreferrer">Applicant portal ↗</a>{% endif %}
+  </article>{% endfor %}
+</section>{% else %}
+  <section class="panel"><p class="empty">No applications are in the tracker yet. Add one to the connected Google Sheet and allow the next sync to run.</p></section>
+{% endif %}
+{% endif %}
+{% endblock %}

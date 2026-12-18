@@ -1,0 +1,36 @@
+.milestone-tasks { max-width: 68rem; overflow-wrap: anywhere; }
+.milestone-tasks .page-head > div { min-width: 0; }
+.milestone-tasks .page-head a { display: inline-block; margin-bottom: .75rem; font-size: .88rem; font-weight: 650; }
+.milestone-tasks .page-head h1 { font-size: clamp(1.9rem, 3.2vw, 2.85rem); line-height: 1.14; }
+.milestone-tasks .panel p, .milestone-tasks .panel small, .milestone-totals span { color: var(--muted); font-size: .86rem; }
+.milestone-totals { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 1rem; align-items: center; }
+.milestone-totals progress { display: block; width: 100%; height: .82rem; margin-top: .4rem; accent-color: var(--accent); }
+.milestone-totals div + div { padding-left: 1.3rem; border-left: 1px solid var(--line); }
+.milestone-totals strong { display: block; color: var(--accent); font-size: 1.25rem; font-variant-numeric: tabular-nums; }
+.milestone-totals p { grid-column: 1 / -1; margin: 0; }
+.milestone-columns { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(18rem, 1fr); align-items: start; gap: 1rem; margin-top: 1rem; }
+.milestone-columns :is(section, form, label, input, select) { min-width: 0; }
+.milestone-columns .panel-head { flex-wrap: wrap; gap: .5rem; }
+.milestone-columns .stack-form { grid-template-columns: minmax(0, 1fr); }
+.milestone-columns .stack-form button { justify-self: start; }
+.milestone-columns .stack-form :is(input, select, textarea) { font-size: 1rem; font-weight: 450; }
+.milestone-list { list-style: none; padding: 0; margin: 0; }
+.milestone-list li, .milestone-link-form { padding: 1rem 0; border-top: 1px solid var(--line); }
+.milestone-list li:first-child { padding-top: 0; border: none; }
+.milestone-task-head { display: flex; gap: .65rem; align-items: baseline; }
+.milestone-task-head .badge { flex: none; white-space: nowrap; }
+.milestone-task-head a { min-width: 0; overflow-wrap: anywhere; color: var(--text); font-weight: 700; text-decoration-color: var(--line); }
+.milestone-list p { margin: .35rem 0; }
+.milestone-list .task-effort, .milestone-actions { display: flex; align-items: center; gap: .35rem .7rem; flex-wrap: wrap; margin-top: .6rem; }
+.milestone-tasks button { min-height: 44px; font-size: .88rem; }
+.milestone-link-form { padding-bottom: 0; margin-top: 1rem; }
+.milestone-link-form small { display: block; margin-top: .65rem; }
+@media (max-width: 780px), (min-width: 901px) and (max-width: 1010px) {
+  .milestone-columns { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 540px) {
+  .milestone-totals { grid-template-columns: minmax(0, 1fr); gap: .65rem; }
+  .milestone-totals div + div { border: none; padding-left: 0; }
+  .milestone-totals strong { display: inline; margin-right: .5rem; }
+  .milestone-columns .stack-form button { justify-self: stretch; }
+}

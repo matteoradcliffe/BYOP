@@ -1,0 +1,30 @@
+{% macro todo_link(action, fields, source_key, source_label, allow_create=false) %}
+{% if link_todos is defined %}
+{% set selected_id = linked_todos.get(source_key, '') %}
+{% set selected = link_todos|selectattr('todo_id', 'equalto', selected_id)|first|default(none) %}
+{% set can_create = allow_create and not selected %}
+{% if link_todos or can_create %}
+<div class="todo-connection-source">
+  <form class="todo-connection-form" method="post" action="{{ action if link_todos else action ~ '/create' }}" aria-label="To-do link for {{ source_label }}" data-todo-connection-form>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    {% for name, value in fields.items() %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
+    {% if link_todos %}
+    <label>{{ 'Linked to-do' if selected else 'Link to a to-do' }}
+      <select name="todo_id">
+        <option value=""{% if not selected %} selected{% endif %}>No linked to-do</option>
+        {% for todo in link_todos %}
+        <option value="{{ todo.todo_id }}"{% if todo.todo_id == selected_id %} selected{% endif %}>{{ todo.title }}{% if todo.completed %} (completed){% endif %}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <button class="quiet" type="submit">Save link</button>
+    {% endif %}
+    {% if can_create %}<button class="quiet" type="submit" formaction="{{ action }}/create">Create linked to-do</button>{% endif %}
+  </form>
+  {% if selected %}<p><a href="/priorities#todo-{{ selected.todo_id }}" aria-label="Open linked to-do in Priorities">Open in Priorities</a></p>{% endif %}
+</div>
+{% else %}
+<p class="todo-connection-empty"><a href="/priorities">Add a to-do</a> before linking it here.</p>
+{% endif %}
+{% endif %}
+{% endmacro %}

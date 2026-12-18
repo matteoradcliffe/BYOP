@@ -1,0 +1,7 @@
+.quick-add-panel { max-width: 40rem; }
+.quick-add-submit { justify-self: start; }
+.quick-add-receipt a { color: inherit; font-weight: 700; margin-inline-start: .5rem; }
+.quick-add-panel label > small { display: block; margin-top: .3rem; color: var(--muted); font-weight: 400; }
+.quick-add-schedule { padding: .6rem .8rem; border: 1px solid var(--line); border-radius: 8px; }
+.quick-add-schedule summary { padding-block: .35rem; cursor: pointer; font-weight: 700; }
+.quick-add-schedule > .stack-form { margin-top: .65rem; }

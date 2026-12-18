@@ -1,0 +1,237 @@
+{% extends "base.html" %}
+{% from "todo_reminder_fields.html" import reminder_fields %}
+{% from "todo_repeat_field.html" import repeat_field %}
+{% from "todo_estimate.html" import estimate_field %}
+{% macro schedule(todo=none) %}
+  <div class="todo-date-field">
+    <label>Due date <span>(optional)</span><input type="text" name="due_date" value="{{ todo.due_date_input if todo else draft.get('due_date', '') }}" placeholder="MM/DD/YYYY" maxlength="10" data-typed-date autocomplete="off"></label>
+    <details class="todo-picker"><summary>Choose from calendar</summary><label>Calendar date<input type="date" value="{{ todo.due_date_input if todo else '' }}" data-date-picker></label></details>
+  </div>
+  <label>Due time <span>(optional)</span><input type="text" name="due_time" value="{{ todo.due_time_input if todo else draft.get('due_time', '') }}" placeholder="2:30 PM or 14:30" maxlength="12" autocomplete="off"><small>Leave blank for a date-only deadline.</small></label>
+  {% set choice = todo.reminder_choice if todo else draft.get('reminder_choice', 'default') %}
+  {% if todo %}
+    {{ reminder_fields(choice, todo.reminder_at[:10] if choice == 'custom' else '', todo.reminder_at[11:16] if choice == 'custom' else '') }}
+  {% else %}
+    {{ reminder_fields(choice, draft.get('reminder_date', ''), draft.get('reminder_time', '')) }}
+  {% endif %}
+  {% if todo_repeat_options and (not todo or (not todo.completed and not todo.repeat_next_id)) %}
+    {{ repeat_field(todo_repeat_options, todo.repeat if todo else draft.get('repeat', 'none')) }}
+  {% endif %}
+{% endmacro %}
+{% block page_scripts %}
+  <link rel="stylesheet" href="/static/focus_activity.css">
+  <link rel="stylesheet" href="/static/todo_steps.css">
+  <script type="module" src="/static/todo_steps.mjs"></script>
+  <script type="module" src="/static/focus_activity.mjs"></script>
+{% endblock %}
+{% block content %}
+<header class="page-head"><div><p class="eyebrow">Plan your work</p><h1>Priorities &amp; To-dos</h1><p>Type a due date, add a time if needed, and choose when Discord should remind you.</p><p class="muted">Dates accept MM/DD/YYYY or YYYY-MM-DD. All times use {{ todo_timezone }}. Discord reminders run while Personal Ops is on.</p></div></header>
+
+<section class="panel todo-panel">
+  <div class="panel-head">
+    <div><p class="eyebrow">Your list</p><h2>My to-dos</h2></div>
+    {% if todos|rejectattr('completed')|selectattr('estimate_minutes')|list %}<a href="/week-planner#task-workload">Plan study time</a>{% endif %}
+  </div>
+  <form class="todo-create" method="post" action="/priorities/todos">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label>Task<input name="title" maxlength="180" required placeholder="What do you need to do?" value="{{ draft.get('title', '') }}"></label>
+    {{ schedule() }}
+    {{ estimate_field(draft.get('estimate_minutes')) }}
+    <label>Notes <span>(optional)</span><input name="notes" maxlength="500" placeholder="Details, link, or next step" value="{{ draft.get('notes', '') }}"></label>
+    {% include "step_capture.html" %}
+    <button type="submit">Add task</button>
+  </form>
+
+  {% if todo_link_filters %}
+  <form class="priorities-filter" method="get" action="/priorities">
+    {% if focus_course %}<input type="hidden" name="focus_course" value="{{ focus_course }}">{% endif %}
+    {% if focus_class %}<input type="hidden" name="focus_class" value="{{ focus_class }}">{% endif %}
+    <label for="linked-record-filter">Linked records</label>
+    <select id="linked-record-filter" name="linked">
+      <option value="">All to-dos</option>
+      {% for key, label in todo_link_filters %}<option value="{{ key }}"{% if key == todo_link_filter %} selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
+    <button class="quiet" type="submit">Filter to-dos</button>
+  </form>
+  {% endif %}
+  {% if todos %}<div class="todo-list">{% for todo in todos %}
+    <article class="todo-item{% if todo.completed %} completed{% endif %}" id="todo-{{ todo.todo_id }}">
+      <form method="post" action="/priorities/todos/{{ todo.todo_id }}/toggle" class="todo-check-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <button class="todo-check" type="submit"{% if todo_repeat_options %} name="completed" value="{{ '0' if todo.completed else '1' }}"{% endif %} aria-label="{% if todo.completed %}Mark {{ todo.title }} incomplete{% else %}Complete {{ todo.title }}{% endif %}">{% if todo.completed %}✓{% else %}○{% endif %}</button>
+      </form>
+      <details class="todo-details"{% if request.query_params.get('estimate') == todo.todo_id %} open{% endif %}>
+        {% set focus_minutes = (focus_minutes_by_todo|default({})).get(todo.todo_id, 0) %}
+        <summary>
+          <span>
+            <strong>{{ todo.title }}</strong>
+            {% if todo.due_at %}<small>Due {{ todo.due_at|replace('T', ' at ') }}</small>{% else %}<small>No due date</small>{% endif %}
+            {% if todo_repeat_options and todo.repeat != 'none' %}<small>Repeats {{ todo_repeat_options[todo.repeat]|lower }}</small>{% endif %}
+            {% if todo.reminder_at %}<small>Discord reminder: {{ todo.reminder_at[:16]|replace('T', ' at ') }}{% if todo.reminder_sent_at %} · Sent{% elif todo.completed %} · Paused while complete{% endif %}</small>{% endif %}
+            {% if todo.notes %}<small>{{ todo.notes }}</small>{% endif %}
+            {% if todo.estimate_minutes %}
+              <small class="task-effort" data-estimate="{{ todo.estimate_minutes }}">
+                <progress max="{{ todo.estimate_minutes }}" value="{{ [focus_minutes, todo.estimate_minutes]|min }}" aria-label="Saved focus time for {{ todo.title }}"></progress>
+                <span>{{ focus_minutes }} of {{ todo.estimate_minutes }} min logged</span>
+              </small>
+            {% elif focus_minutes %}
+              <small>{{ focus_minutes }} {{ 'minute' if focus_minutes == 1 else 'minutes' }} focused</small>
+            {% endif %}
+          </span>
+          <span class="edit-label">Edit</span>
+        </summary>
+        {% if todo_repeat_options and todo.repeat_next_id in todo_ids %}<p><a href="/priorities#todo-{{ todo.repeat_next_id }}">Open the next occurrence</a></p>{% endif %}
+        <form class="todo-edit" method="post" action="/priorities/todos/{{ todo.todo_id }}/update">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <label>Task<input name="title" value="{{ todo.title }}" maxlength="180" required></label>
+          {{ schedule(todo) }}
+          {{ estimate_field(todo.estimate_minutes) }}
+          <label>Notes<input name="notes" value="{{ todo.notes }}" maxlength="500"></label>
+          <button type="submit">Save changes</button>
+        </form>
+        <form method="post" action="/priorities/todos/{{ todo.todo_id }}/delete" class="todo-delete">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <button class="danger" type="submit">Delete</button>
+        </form>
+      </details>
+      {% if not todo.completed %}
+      <button type="button" class="quiet lock-in-task" data-lock-in-start-task data-task-id="{{ todo.todo_id }}" data-task-title="{{ todo.title }}" aria-label="Lock In on {{ todo.title }}" hidden>Lock In</button>
+      {% if calendar_editor_available %}<a class="todo-calendar-link" href="/calendar/new?todo_id={{ todo.todo_id }}">Suggest Calendar block</a>{% endif %}
+      {% endif %}
+      {% if todo.steps or not todo.completed %}
+        {% with origin='priorities', expanded=request.query_params.get('checklist') == todo.todo_id %}
+          {% include "todo_steps.html" %}
+        {% endwith %}
+      {% endif %}
+      {% set links = (todo_connections|default({})).get(todo.todo_id, ()) %}
+      {% set milestone = (task_milestones|default({})).get(todo.todo_id) %}
+      {% if milestone %}
+      <div class="todo-connections todo-connection-entry">
+        <div class="todo-connection-copy">
+          <small>Long-Term Plan</small>
+          <a href="/goals/roadmap/milestones/{{ milestone.id }}/tasks">{{ milestone.title }}</a>
+        </div>
+      </div>
+      {% endif %}
+      {% if links %}
+      <ul class="todo-connections" aria-label="Linked bills and events" role="list" data-todo-connections>
+        {% for link in links %}
+        <li class="todo-connection-entry">
+          <div class="todo-connection-copy">
+            <a href="{{ link.href }}">{{ link.title }}</a>
+            <small>{{ 'Budget bill' if link.kind == 'bill' else 'Calendar event' }} · <time datetime="{{ link.source_date }}">{{ link.source_date }}</time>{% if link.detail %} · {{ link.detail }}{% endif %}</small>
+          </div>
+          <form method="post" action="/connections/unlink">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <input type="hidden" name="kind" value="{{ link.kind }}">
+            <input type="hidden" name="key" value="{{ link.key }}">
+            <button class="quiet" type="submit" aria-label="Unlink {{ link.title }}">Unlink</button>
+          </form>
+        </li>
+        {% endfor %}
+      </ul>
+      {% endif %}
+    </article>
+  {% endfor %}</div>{% else %}<p class="empty">Your to-do list is empty. Add your first task above.</p>{% endif %}
+</section>
+
+<section class="panel focus-history" id="focus-history" aria-labelledby="focus-history-title">
+  <div class="panel-head"><h2 id="focus-history-title">Focus history</h2><a href="/week-planner">Plan this week</a></div>
+  {% include "focus_goal.html" %}
+  <details class="focus-class-catalog"{% if focus_edit_session and not focus_courses and not focus_class_options %} open{% endif %}>
+    <summary>Manage focus classes</summary>
+    <form class="focus-course-form" id="focus-classes" method="post" action="/focus-classes">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      {% if focus_edit_session %}<input type="hidden" name="focus_session" value="{{ focus_edit_session }}">{% endif %}
+      <label for="new-focus-class">Class name</label>
+      <input id="new-focus-class" name="title" maxlength="100" required>
+      <button class="quiet" type="submit">Add class</button>
+    </form>
+    {% if focus_classes %}<ul class="focus-class-list" role="list">
+      {% for item in focus_classes %}
+      <li>
+        <details class="focus-course-editor">
+          <summary>{{ item.title }}{% if item.archived %} (archived){% endif %}</summary>
+          <form class="focus-course-form" method="post" action="/focus-classes/{{ item.id }}/rename">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <label for="rename-focus-class-{{ item.id }}">Class name</label>
+            <input id="rename-focus-class-{{ item.id }}" name="title" maxlength="100" value="{{ item.title }}" required>
+            <button class="quiet" type="submit">Rename class</button>
+          </form>
+          <form method="post" action="/focus-classes/{{ item.id }}/archive">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <input type="hidden" name="archived" value="{{ '0' if item.archived else '1' }}">
+            <button class="quiet" type="submit">{{ 'Restore class' if item.archived else 'Archive class' }}</button>
+          </form>
+        </details>
+      </li>
+      {% endfor %}
+    </ul>{% endif %}
+  </details>
+  {% if focus_course_totals %}
+  <h3>All-time focus by class</h3>
+  <ul class="focus-course-totals" aria-label="All-time focus by class" role="list">
+    {% for parameter, id, label, minutes in focus_course_totals %}
+    <li><a href="/priorities?{{ {parameter: id, 'linked': todo_link_filter}|urlencode }}#focus-history"{% if (parameter == 'focus_course' and id == focus_course) or (parameter == 'focus_class' and id == focus_class) %} aria-current="true"{% endif %}>{{ label }}</a><span>{{ minutes }} {{ 'minute' if minutes == 1 else 'minutes' }}</span></li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+  {% if focus_course or focus_class %}<p><a href="/priorities?{{ {'linked': todo_link_filter}|urlencode }}#focus-history">Show all focus sessions</a></p>{% endif %}
+  {% include "focus_activity.html" %}
+  {% if focus_sessions %}
+  <ul class="focus-history-list" role="list">
+    {% for session in focus_sessions %}
+    <li class="focus-history-entry" id="focus-session-{{ session.id }}">
+      <div class="focus-history-copy">
+        <div><strong>{{ session.minutes }} {{ 'minute' if session.minutes == 1 else 'minutes' }}</strong>{% if session.todo_id and session.task_title %} · <a href="{% if todo_link_filter %}/priorities{% endif %}#todo-{{ session.todo_id }}">{{ session.task_title }}</a>{% endif %}</div>
+        <time datetime="{{ session.finished_at }}">{{ session.finished_label }}</time>
+        {% if session.course_title %}<small>{{ session.course_title }}</small>{% endif %}
+        <details class="focus-bookmark">
+          <summary>{% if session.bookmark %}<span>Bookmark</span> {{ session.bookmark }}{% else %}Add bookmark{% endif %}</summary>
+          <form method="post" action="/focus-sessions/{{ session.id }}/bookmark" autocomplete="off">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <input type="hidden" name="revision" value="{{ session.bookmark_revision }}">
+            <label>Focus bookmark
+              <textarea name="bookmark" rows="3" maxlength="180" required placeholder="Where did you leave off?">{{ session.bookmark }}</textarea>
+              {% if session.task_title %}<small>Lock In shows the latest session’s bookmark when you start this task.</small>
+              {% else %}<small>This bookmark stays in your focus history.</small>{% endif %}
+            </label>
+            <div>
+              <button type="submit" name="action" value="save">Save bookmark</button>
+              {% if session.bookmark %}<button class="quiet" type="submit" name="action" value="clear" formnovalidate data-confirm="Clear this bookmark and keep the session?">Clear</button>{% endif %}
+            </div>
+          </form>
+        </details>
+      </div>
+      {% if focus_courses or focus_class_options or session.course_id or session.local_class_id %}
+      <details class="focus-course-editor"{% if session.id == focus_edit_session %} open{% endif %}>
+        <summary>{{ 'Change class' if session.course_title else 'Assign class' }}</summary>
+        <form method="post" action="/focus-sessions/{{ session.id }}/course" class="focus-course-form">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <label for="focus-course-{{ session.id }}">Class</label>
+          <select id="focus-course-{{ session.id }}" name="course_id">
+            <option value="">No class</option>
+            {% if session.course_id and session.course_id not in focus_courses %}<option value="{{ session.course_id }}" selected disabled>{{ session.course_title }}</option>{% endif %}
+            {% if session.local_class_id and session.local_class_id not in focus_class_options %}<option value="local:{{ session.local_class_id }}" selected disabled>{{ session.course_title }}</option>{% endif %}
+            {% if focus_class_options %}<optgroup label="Focus classes">{% for id, label in focus_class_options.items() %}<option value="local:{{ id }}"{% if id == session.local_class_id %} selected{% endif %}>{{ label }}</option>{% endfor %}</optgroup>{% endif %}
+            {% if focus_courses %}<optgroup label="School courses">{% for id, label in focus_courses.items() %}<option value="{{ id }}"{% if id == session.course_id %} selected{% endif %}>{{ label }}</option>{% endfor %}</optgroup>{% endif %}
+          </select>
+          <button class="quiet" type="submit">Save class</button>
+        </form>
+      </details>
+      {% else %}
+      <a href="#focus-classes">Add a class to assign</a>
+      {% endif %}
+      <form method="post" action="/focus-sessions/{{ session.id }}/delete">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <button class="quiet" type="submit" aria-label="Remove focus session from {{ session.finished_label }}" data-confirm="Remove this focus session?">Remove</button>
+      </form>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="empty">{% if focus_course or focus_class %}There are no focus sessions assigned to this class.{% else %}Save a completed Lock In session to see it here.{% endif %}</p>
+  {% endif %}
+</section>
+
+{% endblock %}

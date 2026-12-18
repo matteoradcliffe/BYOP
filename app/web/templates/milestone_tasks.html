@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% from "life_roadmap.html" import form_tokens, target_date with context %}
+{% from "todo_estimate.html" import estimate_field %}
+{% set path = '/goals/roadmap/milestones/' ~ milestone.id ~ '/tasks' %}
+{% block page_scripts %}
+  <link rel="stylesheet" href="/static/todo_steps.css">
+  <link rel="stylesheet" href="/static/milestone_tasks.css">
+  <script type="module" src="/static/focus_pages.mjs"></script>
+{% endblock %}
+{% block content %}
+<div class="milestone-tasks">
+  <header class="page-head">
+    <div>
+      <a href="/goals#life-milestone-{{ milestone.id }}">← Long-Term Plan</a>
+      <h1>{{ milestone.title }}</h1>
+      <p>{{ phase.title }} · {{ category }} · {{ status_label }}{% if milestone.completed %} · Complete{% endif %}{% if milestone.target %} · Target {{ target_date(milestone.target) }}{% endif %}</p>
+    </div>
+  </header>
+  <div data-focus-refresh role="status"></div>
+  <section class="panel milestone-totals" data-focus-page aria-label="Milestone task progress">
+    <div>
+      <h2>{{ progress.completed }} of {{ progress.tasks|length }} tasks done</h2>
+      {% if progress.tasks %}
+        <progress max="{{ progress.tasks|length }}" value="{{ progress.completed }}" aria-label="Completed tasks"></progress>
+      {% endif %}
+    </div>
+    <div><strong>{{ progress.minutes }} min</strong><span>Logged on linked tasks</span></div>
+    <p>Finishing tasks leaves the milestone status and target unchanged. You decide when the milestone is complete.</p>
+  </section>
+
+  <div class="milestone-columns">
+    <section class="panel" aria-labelledby="linked-tasks-title">
+      <div class="panel-head">
+        <h2 id="linked-tasks-title">Linked tasks</h2>
+        {% if progress.tasks %}<a href="/priorities?linked=milestone-{{ milestone.id }}">View in Priorities</a>{% endif %}
+      </div>
+      {% if progress.tasks %}
+        <ul class="milestone-list" role="list">
+          {% for todo in progress.tasks %}
+          <li id="todo-{{ todo.todo_id }}">
+            <div class="milestone-task-head">
+              <span class="badge {{ 'low' if todo.completed else 'normal' }}">{{ 'Done' if todo.completed else 'Open' }}</span>
+              <a href="/priorities#todo-{{ todo.todo_id }}">{{ todo.title }}</a>
+            </div>
+            {% if todo.due_at %}<p>Due {{ todo.due_at|replace('T', ' at ') }}</p>{% endif %}
+            {% if todo.next_step and not todo.completed %}<p>Next step · {{ todo.next_step.title }}</p>{% endif %}
+            {% if todo.estimate_minutes %}
+              {% set spent = logged.get(todo.todo_id, 0) %}
+              <small class="task-effort" data-estimate="{{ todo.estimate_minutes }}">
+                <progress value="{{ [spent, todo.estimate_minutes]|min }}" max="{{ todo.estimate_minutes }}" aria-label="Focus minutes for {{ todo.title }}"></progress>
+                <span>{{ spent }} of {{ todo.estimate_minutes }} min logged</span>
+              </small>
+            {% endif %}
+            <div class="milestone-actions">
+              {% if not todo.completed %}
+              <button type="button" class="quiet lock-in-task" data-lock-in-start-task data-task-id="{{ todo.todo_id }}" data-task-title="{{ todo.title }}" aria-label="Lock In on {{ todo.title }}" hidden>Lock In</button>
+              {% endif %}
+              <form action="{{ path }}" method="post">
+                {{ form_tokens(milestone.revision) }}
+                <input type="hidden" name="action" value="unlink">
+                <input type="hidden" name="todo_id" value="{{ todo.todo_id }}">
+                <button type="submit" class="quiet" aria-label="Unlink {{ todo.title }}">Unlink</button>
+              </form>
+            </div>
+          </li>
+          {% endfor %}
+        </ul>
+        <small>Unlinking keeps your task and its focus history in Priorities.</small>
+      {% else %}
+        <p>No tasks linked yet. Add one small step you can take this week or choose a task from Priorities.</p>
+      {% endif %}
+      <div class="milestone-link-form">
+        {% if choices %}
+          <form method="post" action="{{ path }}" class="stack-form">
+            {{ form_tokens(milestone.revision) }}
+            <input type="hidden" name="action" value="link">
+            <label>Link an existing task
+              <select name="todo_id" required>
+                <option value="">Choose from Priorities</option>
+                {% for todo in choices %}<option value="{{ todo.todo_id }}">{{ todo.title }}{% if todo.completed %} (Done){% endif %}</option>{% endfor %}
+              </select>
+            </label>
+            <button type="submit" class="quiet">Link task</button>
+          </form>
+        {% else %}<p>No other tasks are available to link.</p>{% endif %}
+        <small>Each task can belong to one milestone.</small>
+      </div>
+    </section>
+    <section class="panel" aria-labelledby="new-step-title">
+      <h2 id="new-step-title">Add a next step</h2>
+      <p>This creates a task in Priorities. Choose its own due date or leave it open.</p>
+      <form method="post" action="{{ path }}" class="stack-form">
+        {{ form_tokens(milestone.revision) }}
+        <input type="hidden" name="request_id" value="{{ request_id }}">
+        <input type="hidden" name="action" value="create">
+        <label>Task<input type="text" name="title" maxlength="180" value="{{ draft.get('title', '') }}" placeholder="What can you do next?" required></label>
+        <label>Due date (optional)<input type="date" name="due_date" value="{{ draft.get('due_date', '') }}"></label>
+        {{ estimate_field(draft.get('estimate_minutes')) }}
+        {% include "step_capture.html" %}
+        <button type="submit">Add linked task</button>
+      </form>
+    </section>
+  </div>
+</div>
+{% endblock %}

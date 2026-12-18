@@ -1,0 +1,141 @@
+{% extends "base.html" %}
+{% block page_scripts %}
+<link rel="stylesheet" href="/static/week_planner.css">
+<script type="module" src="/static/focus_pages.mjs"></script>
+{% endblock %}
+
+{% block content %}
+{% set today = plan.now.date() %}
+{% set destination = '&calendar=' ~ selected_calendar if selected_calendar else '' %}
+<div data-focus-refresh role="status"></div>
+<div class="week-planner" data-focus-page>
+  <header class="page-head">
+    <div>
+      <h1>Smart Week Planner</h1>
+      <p>{{ today.strftime('%a, %b') }} {{ today.day }}{% if today != plan.sunday %} – Sun, {{ plan.sunday.strftime('%b') }} {{ plan.sunday.day }}{% endif %} · {{ plan.now.tzinfo.key }}</p>
+    </div>
+    <a class="button-link quiet" href="/week-planner?minutes={{ minutes }}{{ destination }}" data-recalculate>Recalculate</a>
+  </header>
+
+  <section class="panel planner-overview" aria-labelledby="planner-focus-heading">
+    <div class="planner-summary">
+      <div>
+        <h2 id="planner-focus-heading">Weekly focus</h2>
+        <a href="/priorities#focus-goal">{{ 'Edit goal' if plan.goal_minutes else 'Set a goal' }}</a>
+      </div>
+      <dl>
+        <div><dt>Logged</dt><dd>{{ plan.logged_minutes }} min</dd></div>
+        <div><dt>On calendar</dt><dd>{{ '—' if calendar_notice else plan.booked_minutes ~ ' min' }}</dd></div>
+        <div><dt>Suggested</dt><dd>{{ '—' if calendar_notice else plan.suggested_minutes ~ ' min' }}</dd></div>
+        <div><dt>Weekly goal</dt><dd>{{ plan.goal_minutes ~ ' min' if plan.goal_minutes else 'Not set' }}</dd></div>
+      </dl>
+    </div>
+    {% if plan.goal_minutes %}
+      <progress aria-label="Saved focus minutes toward weekly goal" max="{{ plan.goal_minutes }}" value="{{ [plan.logged_minutes, plan.goal_minutes]|min }}"></progress>
+      {% if plan.logged_minutes >= plan.goal_minutes %}
+        <p>Goal reached. You’ve logged {{ plan.logged_minutes }} minutes this week.</p>
+      {% elif not calendar_notice %}
+        <p>{% if plan.unplanned_minutes %}<strong>{{ plan.unplanned_minutes }} min still need a spot.</strong> Try a different session length.
+        {% elif plan.suggestions %}These suggestions and your booked time would cover your remaining goal.
+        {% else %}Your booked time covers the rest of your goal.{% endif %} Only saved Lock In sessions count as logged.</p>
+      {% endif %}
+    {% else %}
+      <p>{% if plan.workload %}Estimates can span several blocks. Other tasks get one session each.{% else %}Plan one session per open to-do. Set a goal to include extra study time.{% endif %}</p>
+    {% endif %}
+  </section>
+
+  {% if plan.workload %}{% include "task_workload.html" %}{% endif %}
+
+  <div class="planner-grid">
+    <section class="panel planner-agenda" aria-labelledby="planner-agenda-heading">
+      <div class="panel-head">
+        <h2 id="planner-agenda-heading">Rest of this week</h2>
+        <nav aria-label="Preferred session length" class="planner-durations">
+          {% for duration in durations %}
+          <a href="/week-planner?minutes={{ duration }}{{ destination }}"{% if minutes == duration %} aria-current="true"{% endif %}>{{ duration }} min</a>
+          {% endfor %}
+        </nav>
+      </div>
+      {% if calendar_notice %}
+        <p class="notice error" role="alert">{{ calendar_notice }} <a href="/system#calendar-connection">Calendar settings</a></p>
+      {% else %}
+        {% if plan.suggestions and calendars %}
+        <form id="planner-approve" method="post" action="/week-planner">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <input type="hidden" name="minutes" value="{{ minutes }}">
+          <div class="planner-calendar">
+            <label for="planner-calendar">Add to</label>
+            <select id="planner-calendar" name="calendar" required>
+              {% for key, choice in calendars.items() %}
+              <option value="{{ key }}"{% if selected_calendar == key %} selected{% endif %}>{{ choice.name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <p class="planner-hint">Each click adds one event named “Focus block.” Task details stay in Personal Ops.</p>
+        {% elif plan.suggestions %}
+          <p class="planner-hint">{{ write_notice }} <a href="/system#calendar-connection">Calendar settings</a></p>
+        {% endif %}
+        {% for day, entries in plan.days %}
+          <section class="planner-day" aria-labelledby="day-{{ day }}">
+            <h3 id="day-{{ day }}"><a href="{{ calendar_url('day', day) }}">{{ 'Today' if day == today else day.strftime('%A') }} <span>{{ day.strftime('%b') }} {{ day.day }}</span></a></h3>
+            <ul role="list">
+              {% for row in entries %}
+              {% set block = row.block %}
+              <li {% if row.event_url %}data-planner-booked{% else %}data-planner-suggestion{% endif %}>
+                <div class="planner-time">
+                  <time datetime="{{ block.starts_at.isoformat() }}">{{ row.time_label }}</time>
+                  <small>{{ block.minutes }} min</small>
+                </div>
+                <div class="planner-task">
+                  {% if block.todo %}<a href="/priorities#todo-{{ block.todo.todo_id }}">{{ block.todo.title }}</a>{% else %}<strong>Focus block</strong>{% endif %}
+                  <small>{{ block.reason }}</small>
+                </div>
+                {% if row.event_url %}
+                  <a class="planner-open" href="{{ row.event_url }}">View event</a>
+                {% elif calendars %}
+                  <button type="submit" name="block" value="{{ row.key }}" aria-label="Add block on {{ day.strftime('%A') }} at {{ row.time_label }}">Add block</button>
+                {% endif %}
+              </li>
+              {% endfor %}
+            </ul>
+          </section>
+        {% else %}
+          {% if plan.goal_minutes and plan.logged_minutes >= plan.goal_minutes %}
+            <p class="planner-hint">See your saved sessions in <a href="/weekly-review">Weekly Review</a>.</p>
+          {% elif plan.workload and not plan.has_work_to_plan and not plan.goal_minutes %}
+            <p class="planner-hint">You’ve logged the estimated time for each task. <a href="/priorities">Review your tasks</a> to finish them or adjust their estimates.</p>
+          {% elif plan.has_work_to_plan or plan.goal_minutes %}
+            <p class="planner-hint">No more sessions fit these hours before Sunday ends. Try a shorter block or <a href="{{ calendar_url('week', today) }}">review your calendar</a>.</p>
+          {% else %}
+            <p class="planner-hint"><a href="/priorities">Add a to-do</a> or <a href="/priorities#focus-goal">set a weekly focus goal</a> to get suggestions.</p>
+          {% endif %}
+        {% endfor %}
+        {% if plan.suggestions and calendars %}</form>{% endif %}
+      {% endif %}
+    </section>
+    <aside class="planner-side">
+      {% if plan.outstanding %}
+      <section class="panel">
+        <h2>Still to place</h2>
+        <p>Open priorities and deadlines without a block this week.</p>
+        <ul role="list">
+          {% for todo in plan.outstanding %}
+          <li><a href="/priorities#todo-{{ todo.todo_id }}">{{ todo.title }}</a>
+            {% if todo.due_at %}<small>Due {{ todo.due_at|replace('T', ' ') }}</small>{% endif %}
+          </li>
+          {% endfor %}
+        </ul>
+      </section>
+      {% endif %}
+      <section class="panel">
+        <h2>Planning hours</h2>
+        <strong>{{ plan.hours }}</strong>
+        <p><a href="/focus-now">What fits now?</a> Start a task between commitments.</p>
+        <p>Up to three focus blocks per day, with a five-minute break between them.</p>
+        <p>Recalculate after a missed session to find a new opening. Existing events stay in place.</p>
+        <div class="planner-links"><a href="{{ calendar_url('week', today) }}">Calendar</a><a href="/weekly-review">Weekly Review</a><a href="/analytics">Personal Analytics</a></div>
+      </section>
+    </aside>
+  </div>
+</div>
+{% endblock %}

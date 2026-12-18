@@ -1,0 +1,39 @@
+.focus-now { max-width: 62rem; }
+.focus-now .page-head { flex-wrap: wrap; gap: .75rem; }
+.focus-now .page-head > a, .focus-now footer a { font-size: .9rem; font-weight: 650; }
+.focus-options { display: flex; align-items: end; flex-wrap: wrap; gap: .8rem 1.1rem; }
+.focus-options label { flex: 1 1 9rem; min-width: 0; }
+.focus-options label:first-child { flex-basis: 7rem; }
+.focus-options select, .focus-options input[type=number] { min-height: 44px; font-size: 1rem; font-weight: 500; padding: .5rem .6rem; }
+.focus-options .focus-filter { flex: 1 1 12rem; display: flex; align-items: center; gap: .5rem; min-height: 44px; cursor: pointer; color: var(--text); font-size: .88rem; }
+.focus-filter input { width: 1.1rem; height: 1.1rem; margin: 0; flex-shrink: 0; accent-color: var(--accent); }
+.focus-now button { min-height: 44px; font-size: .91rem; }
+.focus-update:not(:empty) { margin-top: 1rem; color: var(--muted); }
+.focus-choices { margin-top: 1rem; overflow-wrap: anywhere; }
+.focus-choices p { margin: .35rem 0; color: var(--muted); font-size: .9rem; }
+.focus-choices > a { display: inline-block; padding-top: .7rem; }
+.focus-window { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: .25rem 1rem; padding: .9rem 1rem; border-radius: 5px; background: var(--accent-soft); }
+.focus-window h2 { color: var(--accent); }
+.focus-window p { margin: .2rem 0 0; color: var(--text); }
+.focus-window small { font-variant-numeric: tabular-nums; font-weight: 600; }
+.focus-list { padding: 0; margin: 0; list-style: none; }
+.focus-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1rem; align-items: center; padding: 1.2rem .3rem; border-bottom: 1px solid var(--line); }
+.focus-list h3 { margin: .25rem 0; font-size: 1.16rem; line-height: 1.35; }
+.focus-list h3 a { color: var(--text); text-decoration-color: var(--line); }
+.focus-list h3 a:hover { text-decoration-color: var(--accent); }
+.focus-reason { display: flex; align-items: baseline; gap: .2rem .8rem; flex-wrap: wrap; font-size: .82rem; color: var(--muted); }
+.focus-reason strong { color: var(--accent); }
+.focus-list .focus-remaining { font-size: .85rem; margin-bottom: 0; }
+.focus-remaining strong { color: var(--success); }
+.focus-list button { min-width: 10rem; }
+html:not(.focus-now-ready) [data-focus-now-start] { display: none; }
+.focus-list button:disabled { opacity: .6; cursor: wait; }
+.focus-why summary { padding-top: 1rem; width: fit-content; min-height: 44px; color: var(--accent); cursor: pointer; font-size: .88rem; font-weight: 650; }
+.focus-now footer { display: flex; gap: .5rem 1.25rem; flex-wrap: wrap; margin-top: 1rem; }
+@media (max-width: 640px) {
+  .focus-options { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: .55rem; }
+  .focus-options .focus-filter, .focus-options button { grid-column: 1 / -1; }
+  .focus-options, .focus-choices { padding: .85rem; }
+  .focus-list li { grid-template-columns: minmax(0, 1fr); gap: .8rem; }
+  .focus-window { padding: .75rem; }
+}

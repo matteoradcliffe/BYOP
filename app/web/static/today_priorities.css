@@ -1,0 +1,94 @@
+.today-priorities {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.today-priorities .panel-head {
+  align-items: baseline;
+  gap: .65rem;
+  margin-bottom: .65rem;
+}
+
+.today-priorities-progress {
+  color: var(--muted);
+  font-size: .82rem;
+  white-space: nowrap;
+}
+
+.today-focus-now {
+  display: inline-block;
+  font-size: .88rem;
+  font-weight: 650;
+  padding-block: .25rem;
+}
+
+.today-priorities-list {
+  margin: 0;
+  padding-inline-start: 1.4rem;
+}
+
+.today-priorities-list > li {
+  padding-block: .45rem;
+}
+
+.today-priorities-list > li + li {
+  border-top: 1px solid var(--line);
+}
+
+.today-priorities-list > li::marker {
+  color: var(--accent);
+  font-weight: 750;
+}
+
+.today-priority-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .35rem .65rem;
+}
+
+.today-priority-title {
+  flex: 1 1 8rem;
+  min-width: 0;
+  color: var(--text);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.today-priorities-editor {
+  margin-top: .5rem;
+  border-top: 1px solid var(--line);
+}
+
+.today-priorities-editor > summary {
+  width: fit-content;
+  padding-block: .68rem;
+  color: var(--accent);
+  font-size: .88rem;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.today-priorities-editor form {
+  grid-template-columns: minmax(0, 1fr);
+  gap: .6rem;
+  padding: .75rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface-2);
+}
+
+.today-priorities-editor label,
+.today-priorities-editor select {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.today-priorities-editor select,
+.today-priorities-editor button {
+  min-height: 44px;
+}
+
+.today-priorities-editor button {
+  justify-self: start;
+}

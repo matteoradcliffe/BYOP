@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block page_scripts %}<script src="/static/customize.js" defer></script>{% endblock %}
+
+{% macro order_list(title, name, items) %}
+<section class="panel customize-panel" aria-labelledby="{{ name }}-heading">
+  <h2 id="{{ name }}-heading">{{ title }}</h2>
+  <ol class="customize-list" aria-labelledby="{{ name }}-heading" data-customize-list role="list">
+    {% for item in items %}
+    <li class="customize-item" data-customize-item data-item-label="{{ item.label }}">
+      <input type="hidden" name="{{ name }}" value="{{ item.key }}">
+      <span class="customize-handle" data-customize-handle draggable="true" aria-hidden="true" title="Drag to reorder" hidden>⠿</span>
+      <span class="customize-label">{{ item.label }}</span>
+      <div class="customize-moves" data-customize-moves hidden>
+        <button type="button" class="quiet" data-move="up" aria-label="Move {{ item.label }} up" title="Move up">↑</button>
+        <button type="button" class="quiet" data-move="down" aria-label="Move {{ item.label }} down" title="Move down">↓</button>
+      </div>
+    </li>
+    {% endfor %}
+  </ol>
+</section>
+{% endmacro %}
+
+{% block content %}
+<header class="page-head"><div><h1>Customize layout</h1><p>Move items into the order you want, then save.</p></div></header>
+
+<div class="customize-layout">
+  <form id="customize-form" class="customize-grid" method="post" action="/customize">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    {{ order_list('Sidebar tabs', 'nav_order', nav_items) }}
+    {{ order_list('Home cards', 'home_order', home_cards) }}
+  </form>
+
+  <p class="sr-only" data-customize-status role="status"></p>
+  <div class="customize-actions">
+    <button type="submit" form="customize-form">Save layout</button>
+    <form method="post" action="/customize/reset">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <button type="submit" class="quiet">Reset layout</button>
+    </form>
+  </div>
+  <noscript><p class="muted">Enable JavaScript to change the order.</p></noscript>
+</div>
+{% endblock %}

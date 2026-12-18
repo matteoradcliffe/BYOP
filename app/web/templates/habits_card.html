@@ -1,0 +1,23 @@
+{% from "habit_check.html" import check with context %}
+<section class="panel span-7 habits-card" id="today-habits" aria-labelledby="today-habits-title" data-home-card="habits" data-habit-board>
+  <div class="panel-head"><h2 id="today-habits-title">Today’s habits</h2><a href="/habits">Habit Tracker</a></div>
+  {% if habits.due_today %}
+  <div class="habit-meter">
+    <progress data-today-progress aria-label="Habits completed today" value="{{ habits.today_done }}" max="{{ habits.due_today|length }}"></progress>
+    <span><span data-today-done>{{ habits.today_done }}</span> of <span data-today-total>{{ habits.due_today|length }}</span> done</span>
+  </div>
+  <ul role="list">
+    {% for row in habits.due_today %}
+    <li data-habit-row>
+      {{ check(row, habits.today, true) }}
+      <span class="habit-run">Streak <strong data-streak>{{ row.streak }}</strong></span>
+    </li>
+    {% endfor %}
+  </ul>
+  <div class="habit-feedback" role="status"></div>
+  {% elif habits.active %}
+    <p class="empty">No habits scheduled today. <a href="/habits">View your week</a></p>
+  {% else %}
+    <p class="empty">Choose the days you want to work out, read, or build another routine. <a href="/habits#new-habit">Add a habit</a></p>
+  {% endif %}
+</section>

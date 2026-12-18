@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% from "todo_reminder_fields.html" import reminder_fields %}
+{% from "todo_repeat_field.html" import repeat_field %}
+{% from "todo_estimate.html" import estimate_field %}
+{% block page_scripts %}
+  <link rel="stylesheet" href="/static/quick-add.css">
+  {% if kind == 'task' %}<link rel="stylesheet" href="/static/todo_steps.css">{% endif %}
+{% endblock %}
+{% block content %}
+<header class="page-head"><h1>Quick Add</h1></header>
+<nav class="tabs" aria-label="Quick Add types">
+  {% for key, item in capture_types.items() %}
+    <a href="/quick-add?kind={{ key }}"{% if kind == key %} aria-current="page"{% endif %}>{{ item[0] }}</a>
+  {% endfor %}
+</nav>
+<section class="panel quick-add-panel" aria-label="Add {{ label | lower }}">
+  {% if saved %}
+    <div class="notice success quick-add-receipt" role="status">
+      <span>{{ label }} saved.</span> <a href="{{ destination }}">Open {{ area }}</a>
+    </div>
+  {% endif %}
+  {% if kind == 'expense' %}{% include "payday_summary.html" %}{% endif %}
+  <form method="post" action="/quick-add" class="stack-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <input type="hidden" name="kind" value="{{ kind }}">
+    {% if kind == 'task' %}
+      <label>Task<input name="title" maxlength="180" value="{{ draft.get('title', '') }}" required></label>
+      <label>Due date (optional)<input type="date" name="due_date" value="{{ draft.get('due_date', '') }}"><small>A due date schedules a Discord DM by default.</small></label>
+      {{ estimate_field(draft.get('estimate_minutes')) }}
+      {% set choice = draft.get('reminder_choice', 'default') %}
+      {% set repeat = draft.get('repeat', 'none') %}
+      <details class="quick-add-schedule"{% if draft.get('due_time') or choice != 'default' or draft.get('reminder_date') or draft.get('reminder_time') or repeat != 'none' %} open{% endif %}>
+        <summary>{{ 'Due time, repeat, and reminder' if todo_repeat_options else 'Due time and Discord reminder' }}</summary>
+        <div class="stack-form">
+          <label>Due time (optional)<input type="text" name="due_time" value="{{ draft.get('due_time', '') }}" placeholder="2:30 PM or 14:30" maxlength="12" autocomplete="off"><small>Times use {{ todo_timezone }}.</small></label>
+          {% if todo_repeat_options %}{{ repeat_field(todo_repeat_options, repeat) }}{% endif %}
+          {{ reminder_fields(choice, draft.get('reminder_date', ''), draft.get('reminder_time', '')) }}
+        </div>
+      </details>
+      <label>Notes (optional)<textarea name="notes" rows="3" maxlength="500">{{ draft.get('notes', '') }}</textarea></label>
+      {% include "step_capture.html" %}
+    {% elif kind == 'expense' %}
+      <label>Description<input name="title" maxlength="120" value="{{ draft.get('title', '') }}" required></label>
+      <label>Amount (USD)<input name="amount" inputmode="decimal" maxlength="12" value="{{ draft.get('amount', '') }}" required></label>
+      <label>Category<select name="category_id" required>
+        <option value="">Choose a category</option>
+        {% for category in categories %}
+          <option value="{{ category.id }}"{% if draft.get('category_id') == category.id | string %} selected{% endif %}>{{ category.name }}</option>
+        {% endfor %}
+      </select></label>
+      <label>Date<input type="date" name="date" value="{{ draft.get('date', entry_date) }}" required></label>
+    {% else %}
+      <input type="hidden" name="revision" value="{{ revision }}">
+      <label>Idea or working title<input name="title" maxlength="300" value="{{ draft.get('title', '') }}" required></label>
+      <fieldset class="platform-picker"><legend>Choose at least one platform</legend>
+        {% for platform in platforms %}
+          <label><input type="checkbox" name="platforms" value="{{ platform }}"{% if platform in selected_platforms %} checked{% endif %}>{{ platform }}</label>
+        {% endfor %}
+      </fieldset>
+      <label>Notes (optional)<textarea name="notes" rows="3" maxlength="5000">{{ draft.get('notes', '') }}</textarea></label>
+    {% endif %}
+    <button type="submit" class="quick-add-submit">Save {{ label | lower }}</button>
+  </form>
+</section>
+{% endblock %}

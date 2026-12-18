@@ -1,0 +1,32 @@
+.diary-search {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 11rem) auto;
+  align-items: end;
+  gap: .55rem .75rem;
+  margin-bottom: .75rem;
+}
+
+.diary-search :is(input, select, button) {
+  min-height: 44px;
+}
+
+.diary-search :is(input, select) {
+  font-size: 1rem;
+}
+
+.diary-search-status {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--muted);
+  font-size: .86rem;
+}
+
+@media (max-width: 480px) {
+  .diary-search {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .diary-search-query {
+    grid-column: 1 / -1;
+  }
+}

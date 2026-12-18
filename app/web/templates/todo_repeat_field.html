@@ -1,0 +1,7 @@
+{% macro repeat_field(options, current='none') %}
+  <label>Repeat<select name="repeat">
+    {% for value, label in options.items() %}
+      <option value="{{ value }}"{% if current == value %} selected{% endif %}>{{ label }}</option>
+    {% endfor %}
+  </select><small>Add a due date to repeat. Completing this to-do adds the next occurrence. An exact-date reminder applies to the current occurrence.</small></label>
+{% endmacro %}

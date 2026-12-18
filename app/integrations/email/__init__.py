@@ -1,0 +1,41 @@
+"""Provider-neutral, read-only email contracts."""
+from .models import (
+    EmailAttachmentMetadata,
+    EmailAuthorizationRequiredError,
+    EmailConfigurationError,
+    EmailError,
+    EmailMessage,
+    EmailParticipant,
+    EmailProviderError,
+    EmailProviderStatus,
+    EmailRateLimitError,
+    EmailThread,
+)
+from .reader import (
+    DEFAULT_EMAIL_LOOKBACK_DAYS,
+    DEFAULT_EMAIL_RESULT_LIMIT,
+    EmailAuthenticator,
+    EmailReader,
+    EmailStatusProvider,
+    MAX_EMAIL_LOOKBACK_DAYS,
+    MAX_EMAIL_RESULTS,
+)
+__all__ = [
+    "DEFAULT_EMAIL_LOOKBACK_DAYS",
+    "DEFAULT_EMAIL_RESULT_LIMIT",
+    "EmailAttachmentMetadata",
+    "EmailAuthenticator",
+    "EmailAuthorizationRequiredError",
+    "EmailConfigurationError",
+    "EmailError",
+    "EmailMessage",
+    "EmailParticipant",
+    "EmailProviderError",
+    "EmailProviderStatus",
+    "EmailRateLimitError",
+    "EmailReader",
+    "EmailStatusProvider",
+    "EmailThread",
+    "MAX_EMAIL_LOOKBACK_DAYS",
+    "MAX_EMAIL_RESULTS",
+]

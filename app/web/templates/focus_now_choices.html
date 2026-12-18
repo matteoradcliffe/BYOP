@@ -1,0 +1,63 @@
+{% macro clock(value) -%}{{ value.strftime('%I:%M %p').lstrip('0') }}{%- endmacro %}
+<section class="panel focus-choices" data-focus-page data-check-url="{{ check_url }}" aria-labelledby="focus-window">
+  {% if calendar_notice %}
+    <h2 id="focus-window">Time couldn’t be verified</h2>
+    <p>{{ calendar_notice }} <a href="/system#calendar-connection">Calendar settings</a></p>
+    <a href="{{ manual_url }}">Use {{ minutes }} minutes without checking Calendar</a>
+  {% elif not gap.minutes %}
+    <h2 id="focus-window">{% if gap.busy %}Your calendar is busy{% else %}No room for a session right now{% endif %}</h2>
+    {% if gap.next_event %}<p>Your next event starts at {{ clock(gap.next_event) }}. We leave five minutes to get ready.</p>
+    {% elif gap.busy %}<p>A commitment is in progress. <a href="/week-planner">Find a later opening</a> or check again when you’re free.</p>
+    {% else %}<p>There’s less than a minute left in this focus block.</p>{% endif %}
+    <a href="{{ manual_url }}">Use {{ minutes }} minutes without checking Calendar</a>
+  {% else %}
+    <div class="focus-window">
+      <div>
+        <h2 id="focus-window">{{ gap.minutes }} min {% if mode == 'manual' %}selected{% elif gap.active_blocks %}in this focus block{% else %}available now{% endif %}</h2>
+        <p>{% if mode == 'manual' %}Manual mode skips Calendar.
+        {% elif gap.next_event %}Your next event starts at {{ clock(gap.next_event) }}. Five minutes are set aside to get ready.
+        {% elif gap.active_blocks %}Your focus block is already underway.
+        {% else %}Your selected calendars are clear for this session.{% endif %}</p>
+      </div>
+      <small>{{ clock(now) }} {{ now.tzname() }}</small>
+    </div>
+    {% if choices %}
+      <ol class="focus-list" role="list">
+        {% for choice in choices %}
+        {% set task = choice.todo %}
+        <li>
+          <div>
+            <div class="focus-reason">
+              <strong>{{ choice.reason }}</strong>
+              {% if task.due_at %}<time datetime="{{ task.due_at }}">{{ due_label(task.due_at, now) }}</time>{% endif %}
+            </div>
+            <h3><a href="/priorities#todo-{{ task.todo_id }}">{{ task.title }}</a></h3>
+            {% if task.next_step %}<p><b>Next step</b> · {{ task.next_step.title }}</p>{% endif %}
+            <p class="focus-remaining">
+              {% if choice.fits %}<strong>Fits in one session</strong> · {{ choice.remaining_minutes }} min left
+              {% elif choice.remaining_minutes is not none %}{{ choice.remaining_minutes }} min left · {{ choice.remaining_minutes - choice.minutes }} min after this session
+              {% else %}No time estimate · <a href="/priorities?estimate={{ task.todo_id }}#todo-{{ task.todo_id }}">Add estimate</a>{% endif %}
+            </p>
+          </div>
+          <button type="button"{% if not loop.first %} class="quiet"{% endif %}
+            data-focus-now-start="{{ choice_key(choice) }}" data-task-id="{{ task.todo_id }}"
+            data-task-title="{{ task.title }}" data-minutes="{{ choice.minutes }}"
+            aria-label="Lock In for {{ choice.minutes }} minutes on {{ task.title }}">Lock In · {{ choice.minutes }} min</button>
+        </li>
+        {% endfor %}
+      </ol>
+      <noscript><p>Enable JavaScript to start a Lock In timer.</p></noscript>
+      <details class="focus-why">
+        <summary>How are tasks chosen?</summary>
+        <p>A linked focus block comes first, followed by overdue work, deadlines today or tomorrow, your Top 3 and weekly priorities. One spot goes to a task that fits when possible.</p>
+        <p>Saved sessions reduce the estimate. A task stays open when you reach its estimate, and you can adjust it in Priorities. Use Update to check again.</p>
+      </details>
+    {% elif not has_tasks %}
+      <p>No open tasks. <a href="/quick-add?kind=task">Add a task</a> to get a suggestion.</p>
+    {% elif finish %}
+      <p>No estimated task fits in full. <a href="{{ all_url }}">Include partial sessions and tasks without estimates</a>.</p>
+    {% else %}
+      <p>No session fits right now. Some tasks may have reached their estimates. <a href="/priorities">Review your tasks</a>.</p>
+    {% endif %}
+  {% endif %}
+</section>

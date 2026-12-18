@@ -1,0 +1,12 @@
+{% if payday %}
+  <p class="payday-summary">
+    <a href="/budget#payday">Payday Planner</a> ·
+    {% if not payday.active %}
+      Update your balance and next payday.
+    {% elif payday.available_cents < 0 %}
+      <strong>{{ money(-payday.available_cents) }} shortfall</strong> before {{ payday.plan.payday.strftime('%b %d') }}
+    {% else %}
+      <strong>{{ money(payday.daily_cents) }}/day</strong> until {{ payday.plan.payday.strftime('%b %d') }}
+    {% endif %}
+  </p>
+{% endif %}

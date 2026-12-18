@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en" data-theme="{{ profile.theme if profile else 'system' }}" data-accent="{{ profile.accent if profile else 'clay' }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="{{ profile.theme if profile and profile.theme in ('light', 'dark') else 'light dark' }}">
+  <title>{{ page_title or 'Dashboard' }} · Personal Ops</title>
+  {% include "app_metadata.html" %}
+  <link rel="stylesheet" href="/static/app.css">
+  <script src="/static/app.js" defer></script>
+  <script type="module" src="/static/lock_in.mjs"></script>
+  <script type="module" src="/static/jump_to.mjs"></script>
+  {% if calendar_monitor_enabled %}<script type="module" src="/static/calendar_reconnect.mjs"></script>{% endif %}
+  {% block page_scripts %}{% endblock %}
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div class="shell">
+    <aside class="sidebar" aria-label="Primary navigation">
+      <a class="brand" href="/">
+        <span class="brand-mark" aria-hidden="true">PO</span>
+        <span><strong>Personal Ops</strong><small>Your daily desk</small></span>
+      </a>
+      <button type="button" class="mobile-menu quiet" aria-controls="dashboard-navigation" aria-expanded="true" hidden>Menu</button>
+      <nav id="dashboard-navigation" aria-label="Dashboard pages">
+        {% for item in nav_items %}
+          <a href="{{ item.href }}"{% if current_path == item.href %} aria-current="page"{% endif %}>{{ item.label }}</a>
+        {% endfor %}
+      </nav>
+      <div class="sidebar-foot">
+        {% if sample_mode %}<span class="sample-pill">Synthetic sample</span>{% endif %}
+        <a href="/customize" class="sidebar-customize"{% if current_path == '/customize' %} aria-current="page"{% endif %}>Customize layout</a>
+        <form method="post" action="/logout">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <button class="quiet" type="submit">Sign out</button>
+        </form>
+      </div>
+    </aside>
+    <main id="main" class="content" tabindex="-1">
+      <div class="dashboard-shortcuts">
+        <button type="button" id="jump-to-button" class="quiet jump-to-button" aria-haspopup="dialog" aria-controls="jump-to" aria-keyshortcuts="Control+K Meta+K" hidden>Jump to <kbd data-jump-shortcut aria-hidden="true">Ctrl K</kbd></button>
+        <a href="/quick-add" class="button-link quiet quick-add-shortcut"{% if current_path == '/quick-add' %} aria-current="page"{% endif %}>Quick Add</a>
+        {% include "lock_in.html" %}
+      </div>
+      {% if calendar_monitor_enabled %}
+        <div role="alert" aria-atomic="true">
+          <div class="notice error calendar-reconnect" data-calendar-reconnect{% if not calendar_grants_to_reconnect %} hidden{% endif %}>
+            <strong data-calendar-reconnect-heading>Reconnect Google Calendar{% if calendar_grants_to_reconnect == ('edit',) %} editing{% endif %}.</strong>
+            <a href="/system#calendar-connection">See reconnect steps</a>
+          </div>
+        </div>
+      {% endif %}
+      {% if message %}<div class="notice success" role="status">{{ message }}</div>{% endif %}
+      {% if error %}<div class="notice error" role="alert">{{ error }}</div>{% endif %}
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+  {% include "jump_to.html" %}
+</body>
+</html>

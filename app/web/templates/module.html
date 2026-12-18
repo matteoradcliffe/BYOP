@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block content %}
+<header class="page-head"><div><p class="eyebrow">{{ eyebrow or (module|upper ~ ' workspace') }}</p><h1>{{ page_title }}</h1><p>{{ subtitle }}</p></div></header>
+
+{% set tabs = {
+ 'calendar': [('today','Today'),('tomorrow','Tomorrow'),('week','Week')],
+ 'email': [('digest','Digest'),('actions','Actions'),('status','Status')],
+ 'career': [('overview','Overview'),('opportunities','Opportunities'),('applications','Applications'),('interviews','Interviews'),('followups','Follow-ups'),('contacts','Contacts'),('priorities','Priorities')],
+ 'school': [('overview','Overview'),('courses','Courses'),('assignments','Assignments'),('exams','Exams'),('certifications','Certifications'),('study','Study')],
+ 'shpe': [('overview','Overview'),('week','Week'),('events','Events'),('tasks','Tasks'),('contacts','Contacts')],
+ 'fitness': [('today','Today'),('week','Week'),('profile','Profile'),('nutrition','Nutrition'),('protein','Protein')],
+ 'news': [('portfolio','Portfolio'),('technology','Technology'),('cybersecurity','Cybersecurity'),('world','World')],
+ 'knowledge': [('documents','Documents'),('search','Search'),('ask','Ask'),('projects','Projects'),('stories','Stories')]
+} %}
+{% if tabs.get(module) %}<nav class="tabs" aria-label="{{ page_title }} views">{% for key, label in tabs[module] %}<a href="/{{ module }}?view={{ key }}" {% if active_view == key %}aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}</nav>{% endif %}
+
+{% if module == 'news' or module == 'knowledge' %}<form class="search-bar" method="get" action="/{{ module }}"><input type="hidden" name="view" value="{{ active_view }}"><label class="sr-only" for="query">Search query</label><input id="query" name="query" value="{{ query or '' }}" placeholder="{% if module == 'knowledge' %}Search verified local evidence{% else %}Filter stored stories{% endif %}" maxlength="300"><button type="submit">Search</button></form>{% endif %}
+
+{% if module == 'clubs' %}<form class="search-bar" method="get" action="/clubs"><label for="days">Days ahead</label><input id="days" name="days" type="number" min="1" max="90" value="{{ days or 30 }}"><button type="submit">Update view</button></form>{% endif %}
+
+{% if blocks %}<section class="report-section" aria-label="{{ page_title }} report"><div class="report-blocks{% if module == 'daily' %} report-flow{% endif %}">{% for block in blocks %}
+  {% if block.groups is defined %}
+  <article class="report-card{% if module == 'daily' and 'Class preparation' in block.title %} class-preparation-card{% endif %}{% if not block.paragraphs and not block.items and not block.groups %} report-divider{% endif %}">
+    {% if block.title %}<h2>{{ block.title }}</h2>{% endif %}
+    {% for paragraph in block.paragraphs %}<p>{{ paragraph }}</p>{% endfor %}
+    {% if block.items %}<ul class="report-items">{% for item in block.items %}<li><strong class="report-item-title">{{ item.text }}</strong>{% for detail in item.details %}<p class="report-item-detail">{{ detail }}</p>{% endfor %}{% if item.source_url %}<a class="report-source" href="{{ item.source_url }}" rel="noopener noreferrer" target="_blank">{{ item.source_label }} ↗</a>{% endif %}</li>{% endfor %}</ul>{% endif %}
+    {% for group in block.groups %}<section class="report-group">
+      {% if group.title %}<h3>{{ group.title }}</h3>{% endif %}
+      {% for paragraph in group.paragraphs %}<p>{{ paragraph }}</p>{% endfor %}
+      {% if group.items %}<ul class="report-items">{% for item in group.items %}<li><strong class="report-item-title">{{ item.text }}</strong>{% for detail in item.details %}<p class="report-item-detail">{{ detail }}</p>{% endfor %}{% if item.source_url %}<a class="report-source" href="{{ item.source_url }}" rel="noopener noreferrer" target="_blank">{{ item.source_label }} ↗</a>{% endif %}</li>{% endfor %}</ul>{% endif %}
+    </section>{% endfor %}
+  </article>
+  {% else %}<article class="report-card"><p class="pre-wrap">{{ block }}</p></article>{% endif %}
+{% endfor %}</div></section>{% endif %}
+
+{% if answer %}<section class="panel"><h2>Evidence-backed answer</h2>{% if answer.abstained %}<p class="empty">{{ answer.text }}</p>{% else %}<p class="pre-wrap">{{ answer.text }}</p>{% endif %}{% if answer.citations %}<div class="citation-list"><h3>Citations</h3>{% for citation in answer.citations %}<p>{{ citation.label }}{% if citation.source_reference %}<span>{{ citation.source_reference }}</span>{% endif %}</p>{% endfor %}</div>{% endif %}</section>{% endif %}
+
+{% if module == 'news' %}<section class="news-reading-head"><div><p class="eyebrow">{{ active_view|title }} coverage</p><h2>{{ result_title or 'Stored stories' }}</h2><p class="news-updated">{{ last_updated }}</p></div><p>Analyzed stories already saved locally. Opening a source never triggers a new collection.</p></section>{% if records %}<section class="news-record-grid" aria-label="{{ page_title }} records">{% for record in records %}<article class="news-record-card">
+  <div class="news-record-meta">{% if record.meta %}{{ record.meta }}{% endif %}</div><h2>{{ record.title }}</h2>
+  {% if record.detail %}<p class="news-record-summary">{{ record.detail }}</p>{% endif %}
+  {% if record.link %}<a class="news-record-link" href="{{ record.link }}" rel="noopener noreferrer" target="_blank">Read source ↗</a>{% endif %}
+</article>{% endfor %}</section>{% else %}<section class="panel"><p class="empty">No saved stories match this view yet.</p></section>{% endif %}{% elif records %}<section class="record-grid" aria-label="{{ page_title }} records">{% for record in records %}<article class="record-card">
+  <div class="record-head"><h2>{{ record.title }}</h2>{% if record.meta %}<span>{{ record.meta }}</span>{% endif %}</div>
+  {% if record.detail %}<p>{{ record.detail }}</p>{% endif %}
+  {% if record.link %}<a href="{{ record.link }}" rel="noopener noreferrer" target="_blank">Open source</a>{% endif %}
+  {% if module == 'email' and record.record_id %}<details><summary>Edit local suggestion</summary><form method="post" action="/email/drafts/{{ record.record_id }}/edit" class="stack-form compact"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><label>Subject<input name="subject" value="{{ record.subject }}" maxlength="500"></label><label>Body<textarea name="body_text" rows="5" maxlength="8000">{{ record.body_text }}</textarea></label><button type="submit">Save locally</button></form><form method="post" action="/email/drafts/{{ record.record_id }}/discard" class="confirm-form"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="confirm" value="discard"><button class="danger" type="submit" data-confirm="Discard this local suggestion?">Discard</button></form></details>{% endif %}
+  {% if module == 'fitness' and record.record_id %}<form method="post" action="/fitness/meals/{{ record.record_id }}/delete" class="confirm-form"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="confirm" value="delete"><button class="danger quiet" type="submit" data-confirm="Delete this local meal record?">Delete meal</button></form>{% endif %}
+  {% if module == 'school' and active_view == 'assignments' and record.record_id %}<form method="post" action="/school/assignments/{{ record.record_id }}/complete"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button type="submit">Mark complete</button></form>{% endif %}
+  {% if module == 'shpe' and active_view == 'tasks' and record.record_id %}<form method="post" action="/shpe/tasks/{{ record.record_id }}/complete"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button type="submit">Mark complete</button></form>{% endif %}
+  {% if module == 'knowledge' and record.record_id and record.kind == 'knowledgedocument' %}<form method="post" action="/knowledge/documents/{{ record.record_id }}/deactivate" class="confirm-form"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="confirm" value="deactivate"><button class="danger quiet" type="submit" data-confirm="Deactivate this knowledge document?">Deactivate</button></form>{% endif %}
+</article>{% endfor %}</section>{% elif not blocks and not answer %}<section class="panel"><p class="empty">Nothing to show in this view yet.</p></section>{% endif %}
+
+{% if module == 'career' and active_view == 'applications' %}
+<section class="panel form-panel"><h2>Edit applications</h2>
+  {% for view in application_cards %}<article class="application-editor">
+    <h3>{{ view.opportunity.company }} — {{ view.opportunity.role_title }}</h3>
+    <p class="meta">Application #{{ view.application.id }} · {{ view.application.status.value|replace('_', ' ')|title }}</p>
+    <div class="form-grid">
+      <form method="post" action="/career/applications/{{ view.application.id }}/status" class="stack-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <label>Status<select name="status">{% for value in ['preparing','submitted','recruiter_screen','interview','technical_interview','final_round','offer','accepted','rejected','withdrawn','ghosted','closed'] %}<option value="{{ value }}" {% if view.application.status.value == value %}selected{% endif %}>{{ value|replace('_',' ')|title }}</option>{% endfor %}</select></label>
+        <label>History note<input name="note" maxlength="500"></label>
+        <button type="submit">Update status</button>
+      </form>
+      <form method="post" action="/career/applications/{{ view.application.id }}/action" class="stack-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <label>Next action<input name="next_action" value="{{ view.application.next_action or '' }}" maxlength="500"></label>
+        <label>Due locally<input name="next_action_due_at" type="datetime-local" value="{% if view.application.next_action_due_at %}{{ view.application.next_action_due_at.astimezone().strftime('%Y-%m-%dT%H:%M') }}{% endif %}"></label>
+        <button type="submit">Save next action</button>
+      </form>
+    </div>
+  </article>{% else %}<p class="empty">No active applications.</p>{% endfor %}
+</section>
+<section class="panel form-panel"><h2>Start an application</h2><form method="post" action="/career/applications" class="stack-form">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <label>Opportunity<select name="opportunity_id" required><option value="">Choose one</option>{% for item in opportunities %}<option value="{{ item.id }}">{{ item.company }} — {{ item.role_title }}</option>{% endfor %}</select></label>
+  <label>Next action<input name="next_action" maxlength="500"></label><label>Due locally<input name="next_action_due_at" type="datetime-local"></label><label>Notes<textarea name="notes" rows="3" maxlength="2000"></textarea></label><button type="submit">Start application</button>
+</form></section>
+{% endif %}
+
+{% if module == 'career' %}<section class="panel form-panel"><h2>Add local Career item</h2><div class="form-grid"><form method="post" action="/career/opportunities" class="stack-form"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><h3>Opportunity</h3><label>Company<input name="company" required maxlength="200"></label><label>Role title<input name="role_title" required maxlength="200"></label><label>Type<select name="opportunity_type"><option value="internship">Internship</option><option value="full_time">Full time</option><option value="other">Other</option></select></label><label>Source<input name="source" required maxlength="200"></label><button type="submit">Add opportunity</button></form><form method="post" action="/career/followups" class="stack-form"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><h3>Follow-up</h3><label>Title<input name="title" required maxlength="300"></label><label>Due locally<input name="due_at" type="datetime-local" required></label><button type="submit">Add follow-up</button></form></div></section>{% endif %}
+
+{% if module == 'school' %}<section class="panel form-panel"><h2>Add local School item</h2><div class="form-grid"><form method="post" action="/school/courses" class="stack-form"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><h3>Course</h3><label>Code<input name="code" required maxlength="50"></label><label>Name<input name="name" required maxlength="200"></label><label>Term<input name="term" required maxlength="100"></label><button type="submit">Add course</button></form><form method="post" action="/school/assignments" class="stack-form"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><h3>Assignment</h3><label>Course ID<input name="course_id" type="number" min="1" required></label><label>Title<input name="title" required maxlength="300"></label><label>Due date<input name="due_date" type="date" required></label><label>Priority<select name="priority"><option>normal</option><option>high</option><option>urgent</option><option>low</option></select></label><label>Estimated minutes<input name="estimated_minutes" type="number" min="1"></label><button type="submit">Add assignment</button></form></div></section>{% endif %}
+
+{% if module == 'shpe' and 'shpe' in enabled_modules %}
+<section class="panel form-panel">
+  <h2>Add SHPE task</h2>
+  <form method="post" action="/shpe/tasks" class="inline-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label>Title<input name="title" required maxlength="300"></label>
+    <label>Due locally<input name="due_at" type="datetime-local"></label>
+    <label>Priority<select name="priority"><option>normal</option><option>high</option><option>urgent</option><option>low</option></select></label>
+    <button type="submit">Add task</button>
+  </form>
+</section>
+{% endif %}
+
+{% if module == 'fitness' %}<section class="panel form-panel"><h2>Log local activity</h2><div class="form-grid"><form method="post" action="/fitness/workouts/complete" class="stack-form"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><h3>Workout</h3><label>Workout type (optional)<input name="workout_type" maxlength="100"></label><label>Notes<input name="notes" maxlength="500"></label><button type="submit">Mark complete</button></form><form method="post" action="/fitness/meals" class="stack-form"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><h3>Meal</h3><label>Description<input name="description" required maxlength="500"></label><div class="four-fields"><label>Protein g<input name="protein_g" type="number" min="0" step="0.1"></label><label>Carbs g<input name="carbs_g" type="number" min="0" step="0.1"></label><label>Fat g<input name="fat_g" type="number" min="0" step="0.1"></label><label>Calories<input name="calories" type="number" min="0" step="1"></label></div><button type="submit">Log meal</button></form></div></section>{% endif %}
+
+{% if module == 'email' %}<section class="panel form-panel"><h2>Create local draft suggestion</h2><p>This creates a review-only Personal Ops record. It cannot create or send a Gmail draft.</p><form method="post" action="/email/drafts" class="inline-form"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><label>Stored source message ID<input name="source_message_id" type="number" min="1" required></label><button type="submit">Create local suggestion</button></form></section>{% endif %}
+
+{% if module == 'knowledge' %}<section class="panel form-panel"><h2>Explicit document ingestion</h2><p>Only one selected UTF-8 .txt or .md file is accepted. No URL, directory scan, archive, OCR, or execution.</p><form method="post" action="/knowledge/upload" enctype="multipart/form-data" class="inline-form"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><label>Document<input name="file" type="file" accept=".txt,.md,text/plain,text/markdown" required></label><label>Title (optional)<input name="title" maxlength="300"></label><label>Type<select name="document_type"><option value="other">Other</option><option value="project">Project</option><option value="resume">Resume</option><option value="leadership">Leadership</option></select></label><button type="submit">Ingest selected file</button></form><form method="post" action="/knowledge/reindex" class="inline-form secondary-form"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><label>Document ID (blank for all)<input name="document_id" type="number" min="1"></label><button type="submit">Reindex</button></form></section>{% endif %}
+{% endblock %}

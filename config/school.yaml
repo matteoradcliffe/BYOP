@@ -1,0 +1,12 @@
+school:
+  due_soon_days: 7
+  imminent_exam_days: 7
+  certification_target_days: 30
+  recent_study_days: 14
+  priority_limit: 5
+  morning_max_items: 4
+  planning_day:
+    start: '08:00'
+    end: '22:00'
+    minimum_window_minutes: 30
+  quiz_questions: []

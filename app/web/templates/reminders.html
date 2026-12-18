@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% macro last_delivery(kind) %}
+  {% set sent_at = last_reminder_deliveries.get(kind) %}
+  {% if sent_at %}
+    <p class="profile-hint">Last sent <time datetime="{{ sent_at.isoformat() }}">{{ sent_at.strftime('%b %d, %Y at %I:%M %p %Z') }}</time>.</p>
+  {% endif %}
+{% endmacro %}
+{% block content %}
+<header class="page-head">
+  <div><h1>Reminders</h1><p>Get private Discord DMs with the dashboard tab closed.</p></div>
+</header>
+
+<div class="form-grid">
+  <section class="panel" aria-labelledby="background-reminders-title">
+    <div class="panel-head"><h2 id="background-reminders-title">Background reminders</h2></div>
+    <form class="stack-form" method="post" action="/reminders">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <div>
+        <label class="profile-choice">
+          <input type="checkbox" name="due_bills" value="1" aria-describedby="bill-reminder-help"{% if reminder_settings.due_bills %} checked{% endif %}>
+          Unpaid bills
+        </label>
+        <p class="profile-hint" id="bill-reminder-help">Starting at 9 AM ({{ reminder_timezone }}), get a count of unpaid bills due today or tomorrow. Each bill occurrence is included once. View names and amounts in <a href="/budget#budget-bills">Budget</a>.</p>
+        {{ last_delivery('due_bills') }}
+      </div>
+      <div>
+        <label class="profile-choice">
+          <input type="checkbox" name="calendar_reconnect" value="1" aria-describedby="calendar-reminder-help"{% if reminder_settings.calendar_reconnect %} checked{% endif %}>
+          Calendar reconnect alerts
+        </label>
+        <p class="profile-hint" id="calendar-reminder-help">
+          Get one DM per reconnect incident for a saved Calendar grant.
+          {% if calendar_monitor_enabled %}<a href="/system#calendar-connection">View Calendar connection</a>.{% endif %}
+        </p>
+        {{ last_delivery('calendar_reconnect') }}
+      </div>
+      <button type="submit">Save reminders</button>
+    </form>
+  </section>
+
+  <section class="panel" aria-labelledby="task-reminders-title">
+    <h2 id="task-reminders-title">Task reminders</h2>
+    <p><a href="/quick-add?kind=task">Add a task</a> with a reminder, or edit a reminder in <a href="/priorities">Priorities</a>.</p>
+    <p>From a new task reminder in Discord, mark the task done or snooze the reminder for one hour.</p>
+    <h3>Delivery</h3>
+    <p>Keep Personal Ops running on your PC with the Discord bot connected. DMs go to the configured owner account. Enable Discord notifications on your phone for push alerts.</p>
+    {% if sample_mode %}<p class="muted">Sample mode saves these preferences in the demo and sends no messages.</p>
+    {% elif reminders_offline %}<p class="muted">Delivery is paused while Personal Ops is offline.</p>{% endif %}
+  </section>
+</div>
+{% endblock %}

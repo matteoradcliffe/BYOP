@@ -1,0 +1,50 @@
+<section class="focus-activity" id="focus-activity" data-focus-activity aria-labelledby="focus-activity-title">
+  <h3 id="focus-activity-title">Focus activity</h3>
+  <p class="focus-activity-period">The current week and the previous three weeks of saved sessions.</p>
+
+  <div class="focus-activity-layout">
+    <div class="focus-activity-calendar">
+      <table aria-label="Focus activity by day">
+        <thead><tr>
+          {% for day_name in ('Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday') %}
+            <th scope="col"><span aria-hidden="true">{{ day_name[:3] }}</span><span class="sr-only">{{ day_name }}</span></th>
+          {% endfor %}
+        </tr></thead>
+        <tbody>
+          {% for week in focus_activity.weeks %}<tr>
+            {% for cell in week %}<td>
+              {% if cell.minutes is none %}
+                <time class="focus-activity-day focus-activity-future" datetime="{{ cell.day.isoformat() }}" title="{{ cell.label }} (upcoming)">
+                  <span aria-hidden="true">{{ cell.day.day }}</span><span class="sr-only">{{ cell.label }}, upcoming</span>
+                </time>
+              {% else %}
+                {% set description = '%s, %d %s, %d %s'|format(cell.label, cell.minutes, 'minute' if cell.minutes == 1 else 'minutes', cell.session_count, 'session' if cell.session_count == 1 else 'sessions') %}
+                <button type="button" class="focus-activity-day focus-activity-level-{{ cell.level }}" data-focus-activity-day
+                  data-day-label="{{ cell.label }}" data-minutes="{{ cell.minutes }}" data-sessions="{{ cell.session_count }}"
+                  aria-label="{{ description }}" title="{{ description }}"{% if cell.day == focus_activity.today %} aria-current="date"{% endif %} disabled>
+                  <time datetime="{{ cell.day.isoformat() }}" aria-hidden="true">{{ cell.day.day }}</time>
+                  <small aria-hidden="true">{{ '999+' if cell.minutes > 999 else cell.minutes }}m</small>
+                </button>
+              {% endif %}
+            </td>{% endfor %}
+          </tr>{% endfor %}
+        </tbody>
+      </table>
+      <p class="sr-only" id="focus-activity-keys" data-focus-activity-keys hidden>Use the arrow keys to move between days.</p>
+      <ul class="focus-activity-legend" aria-label="Minutes per day" role="list">
+        {% for label in ('0m', '1–24m', '25–49m', '50–74m', '75m+') %}
+          <li><span class="focus-activity-swatch focus-activity-level-{{ loop.index0 }}" aria-hidden="true"></span>{{ label }}</li>
+        {% endfor %}
+      </ul>
+    </div>
+
+    <div>
+      <dl class="focus-activity-stats">
+        <div><dt>Total focus</dt><dd>{{ '{:,}'.format(focus_activity.total_minutes) }} min</dd></div>
+        <div><dt>Days active</dt><dd>{{ focus_activity.active_days }}</dd></div>
+        <div><dt>Longest streak</dt><dd>{{ focus_activity.streak_days }} {{ 'day' if focus_activity.streak_days == 1 else 'days' }}</dd></div>
+      </dl>
+      <p class="focus-activity-inspector" data-focus-activity-summary role="status" hidden></p>
+    </div>
+  </div>
+</section>

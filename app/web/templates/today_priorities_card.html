@@ -1,0 +1,71 @@
+<section class="panel span-5 today-priorities" id="today-priorities" data-home-card="today-priorities" aria-labelledby="today-priorities-title">
+  {% set priorities_error = request.query_params.get('today_priorities_error', '') %}
+  {% set priorities_message = request.query_params.get('today_priorities_message', '') %}
+  <div class="panel-head">
+    <h2 id="today-priorities-title">Today’s Top 3</h2>
+    {% if today_priorities.items %}
+      <span class="today-priorities-progress">{{ today_priorities.items|selectattr('completed')|list|length }} of {{ today_priorities.items|length }} done</span>
+    {% endif %}
+  </div>
+  {% if priorities_error %}<div class="notice error" role="alert">{{ priorities_error }}</div>{% endif %}
+  {% if priorities_message %}<div class="notice success" role="status">{{ priorities_message }}</div>{% endif %}
+  <a href="/focus-now" class="today-focus-now">What fits now?</a>
+
+  {% if today_priorities.items %}
+    <ol class="today-priorities-list">
+      {% for todo in today_priorities.items %}
+        <li>
+          <div class="today-priority-row">
+            <a class="today-priority-title" href="/priorities#todo-{{ todo.todo_id }}">{{ todo.title }}</a>
+            {% if todo.completed %}
+              <span class="badge low">Done</span>
+            {% else %}
+              <button type="button" class="quiet lock-in-task" data-lock-in-start-task data-task-id="{{ todo.todo_id }}" data-task-title="{{ todo.title }}" aria-label="Lock In on {{ todo.title }}" hidden>Lock In</button>
+            {% endif %}
+          </div>
+          {% if todo.steps and not todo.completed %}
+            {% with origin='home' %}{% include "todo_steps.html" %}{% endwith %}
+          {% endif %}
+        </li>
+      {% endfor %}
+    </ol>
+  {% elif today_priorities.suggested or today_priorities.choices %}
+    <p class="empty">Pick up to three to-dos to focus on today.</p>
+  {% else %}
+    <p class="empty"><a href="/quick-add?kind=task">Add a to-do</a> to pick a priority.</p>
+  {% endif %}
+
+  {% if today_priorities.suggested or today_priorities.choices %}
+    <details class="today-priorities-editor"{% if priorities_error %} open{% endif %}>
+      <summary>{{ 'Edit priorities' if today_priorities.items else 'Choose priorities' }}</summary>
+      <form action="/today-priorities" method="post" class="stack-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <input type="hidden" name="day" value="{{ today_priorities.day.isoformat() }}">
+        {% for position in range(3) %}
+          {% set selected = today_priorities.items[position] if position < today_priorities.items|length else none %}
+          <label>
+            Priority {{ loop.index }}
+            <select name="priority_{{ loop.index }}">
+              <option value="">Choose a to-do</option>
+              {% if today_priorities.suggested %}
+                <optgroup label="This week’s priorities">
+                  {% for todo in today_priorities.suggested %}
+                    <option value="{{ todo.todo_id }}"{% if selected and todo.todo_id == selected.todo_id %} selected{% endif %}>{{ todo.title }}</option>
+                  {% endfor %}
+                </optgroup>
+              {% endif %}
+              {% if today_priorities.choices %}
+                <optgroup label="{{ 'Other to-dos' if today_priorities.suggested else 'To-dos' }}">
+                  {% for todo in today_priorities.choices %}
+                    <option value="{{ todo.todo_id }}"{% if selected and todo.todo_id == selected.todo_id %} selected{% endif %}>{{ todo.title }}{% if todo.completed %} (Done){% endif %}</option>
+                  {% endfor %}
+                </optgroup>
+              {% endif %}
+            </select>
+          </label>
+        {% endfor %}
+        <button type="submit">Save priorities</button>
+      </form>
+    </details>
+  {% endif %}
+</section>

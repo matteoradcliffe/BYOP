@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+{% block page_scripts %}
+<link rel="stylesheet" href="/static/diary_search.css">
+<script src="/static/diary.js" defer></script>
+<script type="module" src="/static/diary_search.mjs"></script>
+{% endblock %}
+{% block content %}
+<header class="page-head"><div><h1>Diary</h1></div></header>
+
+<div class="diary-layout">
+  <section class="panel diary-recorder" data-diary-recorder aria-labelledby="diary-capture-heading">
+    <h2 id="diary-capture-heading">New voice memo</h2>
+    <input id="diary-csrf" type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <div class="diary-level" data-capture-level hidden>
+      <span data-capture-time aria-label="Recording time">0:00</span>
+      <div class="diary-meter">
+        <label for="diary-meter">Mic level</label>
+        <meter id="diary-meter" min="0" max="1" value="0"></meter>
+      </div>
+    </div>
+    <audio data-draft-audio controls preload="metadata" aria-label="Preview your voice memo" hidden></audio>
+    <div class="diary-actions">
+      <button type="button" class="diary-record" data-start-recording disabled>Record</button>
+      <button type="button" class="diary-stop" data-stop-recording hidden>Stop</button>
+      <button type="button" data-save-recording hidden>Save memo</button>
+      <button type="button" class="quiet" data-discard-recording hidden>Discard</button>
+    </div>
+    <p class="diary-status" data-diary-status role="status">Record up to 5 minutes.</p>
+    <noscript><p>Enable JavaScript to record a voice memo.</p></noscript>
+  </section>
+
+  <section aria-labelledby="diary-history-heading">
+    <h2 id="diary-history-heading" class="diary-history-heading">Entries</h2>
+    {% if entries and not transcription_available %}<p class="diary-status">Local transcription is unavailable.</p>{% endif %}
+    {% if entries %}
+    <div class="diary-search" data-diary-search role="group" aria-label="Filter diary entries" hidden>
+      <label class="diary-search-query">
+        Search transcripts
+        <input type="search" data-diary-query maxlength="200" autocomplete="off">
+      </label>
+      <label>
+        Mood
+        <select data-diary-mood-filter>
+          <option value="">Any mood</option>
+          <option value="none">No mood</option>
+          {% for emoji, label in mood_options %}
+          <option value="{{ emoji }}">{{ emoji }} {{ label }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <button type="button" class="quiet" data-clear-diary-search>Clear</button>
+      <p class="diary-search-status" data-diary-search-status role="status"></p>
+    </div>
+    {% endif %}
+    <div class="diary-history">
+      {% for entry in entries %}
+      <article class="panel diary-entry" id="entry-{{ entry.id }}" data-diary-entry data-diary-entry-mood="{{ entry.mood }}">
+        <div class="diary-entry-header">
+          <h3><time datetime="{{ entry.created_at }}">{{ entry.created_label }}</time></h3>
+          {% for emoji, label in mood_options if entry.mood == emoji %}
+          <span class="diary-mood">{{ emoji }} {{ label }}</span>
+          {% endfor %}
+        </div>
+        <audio controls preload="none" src="/diary/entries/{{ entry.id }}/audio" aria-label="Memo from {{ entry.created_label }}"></audio>
+        {% if entry.transcript %}<p class="diary-transcript">{{ entry.transcript }}</p>{% endif %}
+        {% if transcription_available %}
+        <div class="diary-analysis">
+          <button type="button" class="quiet" data-transcribe-url="/diary/entries/{{ entry.id }}/transcribe" aria-label="Transcribe memo from {{ entry.created_label }}" aria-controls="diary-edit-{{ entry.id }}" hidden>Transcribe memo</button>
+          <p class="diary-status" data-analysis-status role="status"></p>
+        </div>
+        {% endif %}
+        {% if entry.mood %}
+        <form method="post" action="/diary/entries/{{ entry.id }}/today-mood" class="diary-analysis">
+          <input type="hidden" name="revision" value="{{ entry.revision }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <button type="submit" class="quiet">Use as today’s mood</button>
+        </form>
+        {% endif %}
+        <details class="diary-edit" id="diary-edit-{{ entry.id }}">
+          <summary>Edit entry</summary>
+          <form method="post" action="/diary/entries/{{ entry.id }}/edit" class="stack-form">
+            <input type="hidden" name="revision" value="{{ entry.revision }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <div>
+              <label for="diary-transcript-{{ entry.id }}">Transcript</label>
+              <textarea id="diary-transcript-{{ entry.id }}" name="transcript" rows="4" maxlength="10000">{{ entry.transcript }}</textarea>
+            </div>
+            {% if transcription_available %}
+            <div class="diary-analysis-draft" data-transcript-draft hidden>
+              <label for="diary-draft-{{ entry.id }}">Generated transcript</label>
+              <textarea id="diary-draft-{{ entry.id }}" rows="4" readonly></textarea>
+              <button type="button" class="quiet" data-use-transcript>Use transcript</button>
+            </div>
+            {% endif %}
+            <div>
+              <label for="diary-mood-{{ entry.id }}">Mood</label>
+              <select id="diary-mood-{{ entry.id }}" name="mood">
+                <option value="">Choose a mood</option>
+                {% for emoji, label in mood_options %}
+                <option value="{{ emoji }}"{% if entry.mood == emoji %} selected{% endif %}>{{ emoji }} {{ label }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            {% if transcription_available %}
+            <div class="diary-analysis-draft" data-mood-draft hidden>
+              <p data-suggested-mood></p>
+              <button type="button" class="quiet" data-use-mood>Use emoji</button>
+            </div>
+            {% endif %}
+            <button type="submit">Save changes</button>
+          </form>
+          <form method="post" action="/diary/entries/{{ entry.id }}/delete" class="diary-delete">
+            <input type="hidden" name="revision" value="{{ entry.revision }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <button type="submit" class="quiet" data-confirm="Delete this memo, its transcript, and mood?">Delete memo</button>
+          </form>
+        </details>
+      </article>
+      {% else %}
+      <p class="empty">Your saved voice memos will appear here.</p>
+      {% endfor %}
+    </div>
+  </section>
+</div>
+{% endblock %}

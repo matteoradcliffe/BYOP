@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block page_scripts %}
+<link rel="stylesheet" href="/static/focus_now.css">
+<script type="module" src="/static/focus_pages.mjs"></script>
+<script type="module" src="/static/focus_now.mjs"></script>
+{% endblock %}
+{% block content %}
+<div class="focus-now">
+  <header class="page-head">
+    <div>
+      <h1>What fits now?</h1>
+      <p>Pick one task for the time you have. Your usual Lock In settings stay the same.</p>
+    </div>
+    <a href="/week-planner">Plan the week</a>
+  </header>
+  <form method="get" action="/focus-now" class="panel focus-options">
+    <label>Minutes available
+      <input type="number" min="1" max="120" step="1" inputmode="numeric" required name="minutes" value="{{ minutes }}">
+    </label>
+    <label>Availability
+      <select name="mode">
+        <option value="calendar"{% if mode == 'calendar' %} selected{% endif %}>Check Calendar</option>
+        <option value="manual"{% if mode == 'manual' %} selected{% endif %}>Manual</option>
+      </select>
+    </label>
+    <label class="focus-filter">
+      <input type="checkbox" name="finish" value="1"{% if finish %} checked{% endif %}>
+      Only tasks I can finish
+    </label>
+    <button type="submit" class="quiet">Update</button>
+  </form>
+  <div class="focus-update" role="status" data-focus-refresh tabindex="-1"></div>
+  {% include "focus_now_choices.html" %}
+  <footer>
+    <a href="/priorities">Edit tasks and estimates</a>
+    <a href="/#today-priorities">Today’s Top 3</a>
+    <a href="/calendar">Calendar</a>
+  </footer>
+</div>
+{% endblock %}
