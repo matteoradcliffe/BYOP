@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from datetime import time
 from pathlib import Path
 
-from app.core.config import PROJECT_ROOT, load_yaml
+from app.core.config import config_file, load_yaml
 
 
 @dataclass(frozen=True, slots=True)
@@ -45,7 +45,7 @@ class IntelligenceConfig:
 
 
 def load_intelligence_config(path: Path | None = None) -> IntelligenceConfig:
-    raw = load_yaml(path or PROJECT_ROOT / "config" / "intelligence.yaml")
+    raw = load_yaml(path or config_file("intelligence.yaml"))
     root = _mapping(raw, "intelligence")
     priorities = _mapping(root, "priorities")
     morning = _mapping(root, "morning")

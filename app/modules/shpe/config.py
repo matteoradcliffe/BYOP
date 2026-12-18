@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from app.core.config import PROJECT_ROOT, load_yaml
+from app.core.config import config_file, load_yaml
 
 from .models import TaskPriority
 
@@ -26,7 +26,7 @@ class SHPEConfig:
 
 
 def load_shpe_config(path: Path | None = None) -> SHPEConfig:
-    raw = load_yaml(path or PROJECT_ROOT / "config" / "shpe.yaml")
+    raw = load_yaml(path or config_file("shpe.yaml"))
     raw_templates = raw.get("checklist_templates", {})
     if not isinstance(raw_templates, dict):
         raise ValueError("checklist_templates must be a mapping")

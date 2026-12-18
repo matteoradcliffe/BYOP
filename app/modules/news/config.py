@@ -4,7 +4,7 @@ import os
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from app.core.config import AppSettings, PROJECT_ROOT, load_yaml
+from app.core.config import AppSettings, PROJECT_ROOT, config_file, load_yaml
 
 
 @dataclass(frozen=True, slots=True)
@@ -53,7 +53,7 @@ class NewsSettings:
         env_file: Path | None = None,
         settings_file: Path | None = None,
     ) -> "NewsSettings":
-        resolved_settings = settings_file or PROJECT_ROOT / "config" / "settings.yaml"
+        resolved_settings = settings_file or config_file("settings.yaml")
         app = AppSettings.from_sources(
             env_file=env_file, settings_file=resolved_settings
         )
@@ -115,7 +115,7 @@ Settings = NewsSettings
 
 
 def load_watchlist(path: Path | None = None) -> list[WatchItem]:
-    config_path = path or PROJECT_ROOT / "config" / "watchlist.yaml"
+    config_path = path or config_file("watchlist.yaml")
     raw = load_yaml(config_path)
     items: list[WatchItem] = []
     for group in ("current_investments", "interested_investments"):
@@ -132,7 +132,7 @@ def load_watchlist(path: Path | None = None) -> list[WatchItem]:
 
 
 def load_topics(path: Path | None = None) -> list[Topic]:
-    config_path = path or PROJECT_ROOT / "config" / "topics.yaml"
+    config_path = path or config_file("topics.yaml")
     raw = load_yaml(config_path)
     return [
         Topic(

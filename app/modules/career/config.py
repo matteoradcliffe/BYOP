@@ -3,7 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path
 
-from app.core.config import PROJECT_ROOT, load_yaml
+from app.core.config import config_file, load_yaml
 
 
 @dataclass(frozen=True, slots=True)
@@ -37,7 +37,7 @@ class CareerConfig:
 
 
 def load_career_config(path: Path | None = None) -> CareerConfig:
-    raw = load_yaml(path or PROJECT_ROOT / "config" / "career.yaml")
+    raw = load_yaml(path or config_file("career.yaml"))
     career = raw.get("career")
     if not isinstance(career, dict):
         raise ValueError("The 'career' configuration section must be a mapping")

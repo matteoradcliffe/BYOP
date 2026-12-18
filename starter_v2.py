@@ -18,7 +18,7 @@ from app.web.sample import create_sample_dashboard_runtime
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Run Personal Ops locally")
+    parser = argparse.ArgumentParser(description="Run BYOP locally")
     parser.add_argument("action", choices=("setup", "run", "demo"))
     parser.add_argument("--data-dir", type=Path, default=Path.home() / ".personal-ops-base-v2")
     parser.add_argument("--timezone", default="UTC", help="IANA time zone for the local dashboard")

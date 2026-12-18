@@ -6,7 +6,7 @@ from datetime import date, datetime
 from pathlib import Path
 from typing import Any
 
-from app.core.config import PROJECT_ROOT, load_yaml
+from app.core.config import config_file, load_yaml
 
 
 WEEKDAYS = (
@@ -246,7 +246,7 @@ class FitnessConfig:
 
 
 def load_fitness_config(path: Path | None = None) -> FitnessConfig:
-    raw = load_yaml(path or PROJECT_ROOT / "config" / "fitness.yaml")
+    raw = load_yaml(path or config_file("fitness.yaml"))
     fitness = raw.get("fitness")
     if not isinstance(fitness, dict):
         raise ValueError("The 'fitness' configuration section must be a mapping")

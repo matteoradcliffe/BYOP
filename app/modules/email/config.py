@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from app.core.config import PROJECT_ROOT, load_yaml
+from app.core.config import config_file, load_yaml
 
 from .models import EmailLabel, MAX_DRAFT_CHARS, MAX_SNIPPET_CHARS
 
@@ -247,7 +247,7 @@ class EmailConfig:
 
 
 def load_email_config(path: Path | None = None) -> EmailConfig:
-    raw = load_yaml(path or PROJECT_ROOT / "config" / "email.yaml")
+    raw = load_yaml(path or config_file("email.yaml"))
     email = _mapping(raw.get("email"), "email")
     sync = _mapping(email.get("sync", {}), "email.sync")
     retention = _mapping(email.get("retention", {}), "email.retention")

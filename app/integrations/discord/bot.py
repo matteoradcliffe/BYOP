@@ -292,12 +292,11 @@ class PersonalOpsDiscordClient(discord.Client):
             from app.integrations.discord.commands.clubs import register_club_commands
             self._clubs = register_club_commands(registrar, settings.owner_user_id, service)
         def turn_off(actor):
-            from pathlib import Path
-            import os
+            from app.application.voice_diary import private_data_directory
             from app.core.actors import OwnerAuthorizationPolicy
             from app.core.commands import CommandResponse
             OwnerAuthorizationPolicy(owner_discord_id=settings.owner_user_id).require_mutation(actor)
-            path = Path(os.environ['LOCALAPPDATA']) / 'PersonalOpsBase' / 'bot-paused'
+            path = private_data_directory() / 'bot-paused'
             path.parent.mkdir(parents=True, exist_ok=True)
             path.touch()
             return CommandResponse(('Turning off within 15 seconds. Run personal-ops on or use the Personal Ops On shortcut to start again.',), single_message=True)

@@ -6,7 +6,7 @@ from pathlib import Path
 import re
 from typing import Any
 
-from app.core.config import PROJECT_ROOT, load_yaml
+from app.core.config import config_file, load_yaml
 
 
 _DIFFICULTIES = frozenset({"introductory", "intermediate", "advanced"})
@@ -132,7 +132,7 @@ class SchoolConfig:
 
 
 def load_school_config(path: Path | None = None) -> SchoolConfig:
-    raw = load_yaml(path or PROJECT_ROOT / "config" / "school.yaml")
+    raw = load_yaml(path or config_file("school.yaml"))
     school = raw.get("school")
     if not isinstance(school, dict):
         raise ValueError("The 'school' configuration section must be a mapping")

@@ -154,7 +154,7 @@ def calendar_reconnect_monitor(
     settings_file = os.getenv("PERSONAL_OPS_ENV_FILE")
     standard_windows_config = bool(
         os.name == "nt" and local_app_data and settings_file
-        and Path(settings_file) == Path(local_app_data) / "PersonalOps" / ".env"
+        and Path(settings_file) == private_data_directory() / ".env"
     )
     return CalendarReconnectMonitor(
         private_data_directory() / "calendar-connection.json", probes,

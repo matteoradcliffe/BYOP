@@ -4,8 +4,10 @@ import logging
 from pathlib import Path
 import re
 
+from app.core.config import config_file
+
 LOGGER = logging.getLogger(__name__)
-RESOURCE_PATH = Path(__file__).resolve().parents[2] / 'config' / 'class_readings.json'
+RESOURCE_PATH = config_file('class_readings.json')
 
 
 def reading_catalog():

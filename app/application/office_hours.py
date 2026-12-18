@@ -1,8 +1,8 @@
 """Syllabus office hours displayed independently of class meeting days."""
 import json
-from pathlib import Path
+from app.core.config import config_file
 
-CATALOG_PATH = Path(__file__).resolve().parents[2] / 'config' / 'office_hours.json'
+CATALOG_PATH = config_file('office_hours.json')
 
 
 def office_hours_blocks(day):

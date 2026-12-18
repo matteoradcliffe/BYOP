@@ -1,7 +1,7 @@
 {
   "id": "/",
-  "name": "Personal Ops",
-  "short_name": "Personal Ops",
+  "name": "BYOP",
+  "short_name": "BYOP",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

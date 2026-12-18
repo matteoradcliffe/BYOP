@@ -25,6 +25,31 @@ DEFAULT_MODULE_ENABLEMENT = {
 }
 
 
+def external_path(variable: str) -> Path | None:
+    """Return an absolute owner-local path outside the source checkout."""
+    value = os.getenv(variable, "").strip()
+    if not value:
+        return None
+    path = Path(value).expanduser()
+    if not path.is_absolute():
+        raise ValueError(f"{variable} must be an absolute path")
+    path = path.resolve()
+    if path.is_relative_to(PROJECT_ROOT):
+        raise ValueError(f"{variable} must point outside the repository")
+    return path
+
+
+def config_file(name: str) -> Path:
+    """Find local configuration first, with bundled defaults for a fresh clone."""
+    bundled = PROJECT_ROOT / "config" / name
+    directory = external_path("PERSONAL_OPS_CONFIG_DIR")
+    if directory is not None:
+        custom = directory / name
+        if custom.is_file():
+            return custom
+    return bundled
+
+
 def configured_data_root() -> Path | None:
     """Return the opt-in root for a separate set of application records."""
     value = os.getenv("PERSONAL_OPS_DATA_ROOT", "").strip()
@@ -127,7 +152,7 @@ class AppSettings:
         settings_file: Path | None = None,
     ) -> "AppSettings":
         load_application_environment(env_file)
-        raw = load_yaml(settings_file or PROJECT_ROOT / "config" / "settings.yaml")
+        raw = load_yaml(settings_file or config_file("settings.yaml"))
         app = raw.get("app", {})
         if not isinstance(app, dict):
             raise ValueError("The 'app' settings section must be a mapping")

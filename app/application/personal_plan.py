@@ -10,7 +10,7 @@ from threading import RLock
 
 from app.core.actors import ActorContext, OwnerAuthorizationPolicy
 from app.core.commands import CommandResponse
-from app.core.config import PROJECT_ROOT, configured_data_root
+from app.core.config import PROJECT_ROOT, configured_data_root, external_path
 
 PRIVATE_SECTION_MARKER = "<!-- private -->"
 _TIMELINE_PREFIXES = ("ongoing goals", "course options", "planning notes", "timeline", "milestones")
@@ -18,7 +18,9 @@ _TIMELINE_PERIOD = re.compile(r"(?:(?:spring|summer|fall|autumn|winter)\s+)?[0-9
 
 
 def personal_plan_path() -> Path:
-    return (configured_data_root() or PROJECT_ROOT) / "docs" / "PERSONAL_PLAN.md"
+    return external_path("PERSONAL_OPS_PLAN_PATH") or (
+        (configured_data_root() or PROJECT_ROOT) / "docs" / "PERSONAL_PLAN.md"
+    )
 
 
 @dataclass(frozen=True)

@@ -1,6 +1,6 @@
-# Personal Ops
+# BYOP
 
-Personal Ops v2 brings tasks, planning, focus, habits, a diary, a budget, and a long-term roadmap together in a local dashboard. The starter uses the shared v2 application source with independent storage and offline defaults. The demo adds fictional records so you can explore the full dashboard without connecting an account.
+BYOP v2 brings tasks, planning, focus, habits, a diary, a budget, and a long-term roadmap together in a local dashboard. The starter launches with independent storage and offline defaults. The demo adds fictional records so you can explore the full dashboard without connecting an account.
 
 ## Run v2
 
@@ -27,6 +27,12 @@ To use your own records, run `python starter_v2.py setup` and choose a local pas
 
 The v2 launcher binds to loopback and runs with external account integrations disabled. For an existing starter installation, the original commands below still open its existing records in the original data directory. V2 starts with a separate data directory.
 
+## Develop locally
+
+Make and test changes in your checkout. Keep instance-specific data, private configuration and credentials outside the repository. Run the v2 tests with `python -m unittest discover -s tests_v2`. Review `git diff --cached` before committing and pushing to the public remote.
+
+An existing configured installation can use `python main.py dashboard`. Point `PERSONAL_OPS_ENV_FILE` at its external environment file and `PERSONAL_OPS_CONFIG_DIR` at the external configuration directory. Set `PERSONAL_OPS_PLAN_PATH` when the editable plan lives at a custom location. These paths are local to each installation.
+
 ## Original starter
 
 Personal Ops is a private, local dashboard for tasks, an editable plan, and a focus timer. Open **Profile** to add a photo, pick colors, and set your daily mood. Use **Diary** for voice memos, **Budget** for income, spending and bills, and **Long-Term Plan** to add phases and track milestones. A new install starts with empty personal records.
@@ -38,7 +44,7 @@ Personal Ops is a private, local dashboard for tasks, an editable plan, and a fo
 
    ```sh
    git clone "REPOSITORY_URL"
-   cd personal-ops-base
+   cd BYOP
    ```
 
 3. Run setup for your operating system. Setup creates `.venv`, installs and checks the dashboard dependencies, and asks you to choose a password of at least 12 characters. Your password input stays hidden. The app opens at [http://127.0.0.1:8765](http://127.0.0.1:8765).

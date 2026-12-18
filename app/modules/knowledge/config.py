@@ -3,7 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path
 
-from app.core.config import PROJECT_ROOT, load_yaml
+from app.core.config import config_file, load_yaml
 
 
 @dataclass(frozen=True, slots=True)
@@ -40,7 +40,7 @@ class KnowledgeConfig:
 
 
 def load_knowledge_config(path: Path | None = None) -> KnowledgeConfig:
-    raw = load_yaml(path or PROJECT_ROOT / "config" / "knowledge.yaml")
+    raw = load_yaml(path or config_file("knowledge.yaml"))
     root = raw.get("knowledge", {})
     if not isinstance(root, dict):
         raise ValueError("The knowledge configuration must be a mapping")

@@ -108,7 +108,7 @@ def create_dashboard_app(
                     pass
 
     app = FastAPI(
-        title="Personal Ops",
+        title="BYOP",
         docs_url=None,
         redoc_url=None,
         openapi_url=None,

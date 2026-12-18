@@ -29,7 +29,7 @@ from .shpe import SHPE_COMMANDS, register_shpe_commands, run_shpe_command
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(description="Personal Ops")
+    parser = argparse.ArgumentParser(description="BYOP")
     subparsers = parser.add_subparsers(dest="command", required=True)
     register_news_commands(subparsers)
     register_report_commands(subparsers)

@@ -47,6 +47,7 @@
 /.github/workflows/*
 !/.github/workflows/starter.yml
 !/starter_v2.py
+!/main.py
 !/requirements-v2.txt
 !/app/
 !/app/**/
@@ -69,3 +70,4 @@
 !/config/shpe.yaml
 !/tests_v2/
 !/tests_v2/test_timeline.py
+!/tests_v2/test_external_config.py

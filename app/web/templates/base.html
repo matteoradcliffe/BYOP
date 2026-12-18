@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="{{ profile.theme if profile and profile.theme in ('light', 'dark') else 'light dark' }}">
-  <title>{{ page_title or 'Dashboard' }} · Personal Ops</title>
+  <title>{{ page_title or 'Dashboard' }} · BYOP</title>
   {% include "app_metadata.html" %}
   <link rel="stylesheet" href="/static/app.css">
   <script src="/static/app.js" defer></script>
@@ -19,7 +19,7 @@
     <aside class="sidebar" aria-label="Primary navigation">
       <a class="brand" href="/">
         <span class="brand-mark" aria-hidden="true">PO</span>
-        <span><strong>Personal Ops</strong><small>Your daily desk</small></span>
+        <span><strong>BYOP</strong><small>Your daily desk</small></span>
       </a>
       <button type="button" class="mobile-menu quiet" aria-controls="dashboard-navigation" aria-expanded="true" hidden>Menu</button>
       <nav id="dashboard-navigation" aria-label="Dashboard pages">
