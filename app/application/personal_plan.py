@@ -2,16 +2,19 @@
 from __future__ import annotations
 
 import hashlib
+import re
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 from threading import RLock
-import re
 
 from app.core.actors import ActorContext, OwnerAuthorizationPolicy
 from app.core.commands import CommandResponse
 from app.core.config import PROJECT_ROOT, configured_data_root
 
 PRIVATE_SECTION_MARKER = "<!-- private -->"
+_TIMELINE_PREFIXES = ("ongoing goals", "course options", "planning notes", "timeline", "milestones")
+_TIMELINE_PERIOD = re.compile(r"(?:(?:spring|summer|fall|autumn|winter)\s+)?[0-9]{4}\b", re.IGNORECASE)
 
 
 def personal_plan_path() -> Path:
@@ -109,22 +112,32 @@ class PersonalPlanReports:
         return [(section.title, section.body) for section in self.plan.sections(content)
                 if not section.private]
 
-    def _report(self, actor, title, prefixes, intro=""):
+    def _report(
+        self, actor: ActorContext, title: str, matches_heading: Callable[[str], bool], intro: str
+    ) -> CommandResponse:
         sections = self._sections(actor)
         blocks = [f"**{title}**\n{intro}".strip()]
         for heading, body in sections:
-            if heading.startswith(prefixes):
+            if matches_heading(heading):
                 blocks.append(f"**{heading}**\n{body}")
         if len(blocks) == 1:
             blocks.append("No matching sections in your plan yet.")
         blocks.append("Edit your saved plan in Personal Ops → Timeline & Wishlist, or docs/PERSONAL_PLAN.md. Changes appear here on your next command.")
         return CommandResponse(tuple(blocks), single_message=True)
 
-    def wishlist(self, actor: ActorContext):
-        return self._report(actor, "Wishlist", ("Purchase wishlist",),
-                            "Future possibilities; no purchases committed.")
+    def wishlist(self, actor: ActorContext) -> CommandResponse:
+        return self._report(
+            actor,
+            "Wishlist",
+            lambda heading: heading.startswith("Purchase wishlist"),
+            "Future possibilities; no purchases committed.",
+        )
 
-    def timeline(self, actor: ActorContext):
-        return self._report(actor, "Timeline · 2026–2028",
-                            ("Ongoing goals", "Course options", "Fall 2026", "Winter 2026–2027 break", "Spring 2027", "Summer 2027", "Fall 2027", "Winter 2027", "Spring 2028", "Planning notes"),
-                            "Classes first. Plans and interests in one place; choose when to start.")
+    def timeline(self, actor: ActorContext) -> CommandResponse:
+        return self._report(
+            actor,
+            "Timeline",
+            lambda heading: heading.casefold().startswith(_TIMELINE_PREFIXES)
+            or bool(_TIMELINE_PERIOD.match(heading)),
+            "Goals, milestones, and plans from your saved plan.",
+        )

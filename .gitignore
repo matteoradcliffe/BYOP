@@ -67,3 +67,5 @@
 !/config/school.yaml
 !/config/settings.yaml
 !/config/shpe.yaml
+!/tests_v2/
+!/tests_v2/test_timeline.py
