@@ -6,15 +6,15 @@ import getpass
 from pathlib import Path
 import os
 from tempfile import TemporaryDirectory
+from typing import TYPE_CHECKING
 
 from dotenv import dotenv_values
 import uvicorn
 
-from app.application.bootstrap import create_command_service
-from app.core.config import AppSettings, DEFAULT_MODULE_ENABLEMENT, PROJECT_ROOT
-from app.web import DashboardAuthConfig, DashboardRuntime, create_dashboard_app
-from app.web.auth import initialize_dashboard_authentication
-from app.web.sample import create_sample_dashboard_runtime
+from app.core.config import PROJECT_ROOT
+
+if TYPE_CHECKING:
+    from app.web import DashboardAuthConfig, DashboardRuntime
 
 
 def main() -> None:
@@ -26,6 +26,16 @@ def main() -> None:
     args = parser.parse_args()
     if not 1 <= args.port <= 65535:
         parser.error("port must be from 1 to 65535")
+
+    # The starter has its own local profile, including when a developer also
+    # has a configured BYOP installation in this shell.
+    os.environ.pop("PERSONAL_OPS_CONFIG_DIR", None)
+    os.environ.pop("PERSONAL_OPS_PLAN_PATH", None)
+    from app.application.bootstrap import create_command_service
+    from app.core.config import AppSettings, DEFAULT_MODULE_ENABLEMENT
+    from app.web import DashboardAuthConfig, DashboardRuntime
+    from app.web.auth import initialize_dashboard_authentication
+    from app.web.sample import create_sample_dashboard_runtime
 
     if args.action == "demo":
         with TemporaryDirectory(prefix="personal-ops-demo-") as temporary:
@@ -77,6 +87,8 @@ def main() -> None:
 
 
 def serve(runtime: DashboardRuntime, auth: DashboardAuthConfig, port: int) -> None:
+    from app.web import create_dashboard_app
+
     try:
         uvicorn.run(create_dashboard_app(runtime, auth), host="127.0.0.1", port=port)
     finally:
