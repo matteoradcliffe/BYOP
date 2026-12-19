@@ -16,29 +16,41 @@
   </form>
 </details>
 {% endmacro %}
-{% macro plan_items(items) %}
-{% if items %}<ul class="plan-items">{% for item in items %}<li>
-  <span class="plan-item-title">{{ item.text }}</span>
+{% macro plan_items(items, editor) %}
+{% if items %}<ul class="plan-items">{% for item in items %}<li{% if item.completed %} class="plan-item-completed"{% endif %}>
+  <div class="plan-item-row">
+    <span class="plan-item-title">{{ item.text }}</span>
+    {% if item.plan_line is not none %}
+    <form method="post" action="/goals/item" class="plan-item-toggle">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <input type="hidden" name="revision" value="{{ revision }}">
+      <input type="hidden" name="section_index" value="{{ editor.index }}">
+      <input type="hidden" name="line_index" value="{{ item.plan_line }}">
+      <input type="hidden" name="completed" value="{{ '0' if item.completed else '1' }}">
+      <button type="submit" class="quiet" aria-label="{{ ('Undo completion · ' if item.completed else 'Mark done · ') ~ item.text }}">{{ 'Undo' if item.completed else 'Mark done' }}</button>
+    </form>
+    {% endif %}
+  </div>
   {% for detail in item.details %}<p class="plan-item-detail">{{ detail }}</p>{% endfor %}
   {% if item.source_url %}<a class="report-source" href="{{ item.source_url }}" target="_blank" rel="noopener noreferrer">{{ item.source_label or 'Source' }} ↗</a>{% endif %}
 </li>{% endfor %}</ul>{% endif %}
 {% endmacro %}
-{% macro group_body(group) %}
+{% macro group_body(group, editor) %}
 {% for paragraph in group.paragraphs %}<p>{{ paragraph }}</p>{% endfor %}
-{{ plan_items(group.items) }}
+{{ plan_items(group.items, editor) }}
 {% endmacro %}
-{% macro section_body(section) %}
+{% macro section_body(section, editor) %}
 {% for paragraph in section.paragraphs %}<p>{{ paragraph }}</p>{% endfor %}
-{{ plan_items(section.items) }}
+{{ plan_items(section.items, editor) }}
 {% for group in section.groups %}
 {% if group.title in ('Schedule details', 'Academic notes', 'Break ideas', 'Optional') or group.title.startswith('Optional ') %}
 <details class="plan-group plan-group-collapsible">
   <summary>{{ group.title }}</summary>
-  <div class="plan-group-body">{{ group_body(group) }}</div>
+  <div class="plan-group-body">{{ group_body(group, editor) }}</div>
 </details>
 {% else %}<section class="plan-group">
   {% if group.title %}<h3>{{ group.title }}</h3>{% endif %}
-  {{ group_body(group) }}
+  {{ group_body(group, editor) }}
 </section>{% endif %}{% endfor %}
 {% endmacro %}
 {% block content %}
@@ -79,10 +91,10 @@
       <summary><span class="when-hidden">Reveal</span><span class="when-revealed">Hide</span><span class="sr-only"> {{ section.title }}</span></summary>
       <div class="plan-reveal-body">
         {{ section_editor(editor) }}
-        {{ section_body(section) }}
+        {{ section_body(section, editor) }}
       </div>
     </details>
-    {% else %}{{ section_body(section) }}{% endif %}
+    {% else %}{{ section_body(section, editor) }}{% endif %}
   </div>
 </section>
 {% endfor %}

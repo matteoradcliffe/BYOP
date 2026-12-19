@@ -5,6 +5,7 @@ from datetime import datetime
 import re
 
 from app.application.intelligence.models import NewsBrief, TimelineItem, UnifiedActionItem, UnifiedReport
+from app.application.personal_plan import PLAN_ITEM
 from app.core.commands import CommandResponse
 from app.modules.news.models import clean_text
 
@@ -15,6 +16,8 @@ class ReportItemView:
     details: tuple[str, ...] = ()
     source_label: str = ""
     source_url: str = ""
+    plan_line: int | None = None
+    completed: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -220,10 +223,11 @@ def command_blocks(response: CommandResponse) -> tuple[ReportBlockView, ...]:
     return tuple(report_block(block) for block in response.blocks if block.strip())
 
 
-def report_block(value: str) -> ReportBlockView:
+def report_block(value: str, *, plan_title: str | None = None) -> ReportBlockView:
     """Turn the small Markdown subset used by command reports into web structure."""
-    lines = value.strip().splitlines()
-    title = ""
+    is_plan = plan_title is not None
+    lines = (value if is_plan else value.strip()).splitlines()
+    title = _inline_plain(plan_title) if is_plan else ""
     paragraphs: list[str] = []
     items: list[ReportItemView] = []
     groups: list[ReportGroupView] = []
@@ -241,6 +245,8 @@ def report_block(value: str) -> ReportBlockView:
             details=tuple(current_item["details"]),
             source_label=str(current_item["source_label"]),
             source_url=str(current_item["source_url"]),
+            plan_line=current_item["plan_line"],
+            completed=bool(current_item["completed"]),
         )
         (group_items if group_title else items).append(item)
         current_item = None
@@ -265,19 +271,22 @@ def report_block(value: str) -> ReportBlockView:
         heading = _bold_heading(line)
         if heading is not None:
             flush_item()
-            if index == 0 and not title:
+            if not is_plan and index == 0 and not title:
                 title = heading
             else:
                 flush_group()
                 group_title = heading
             continue
-        if line.startswith(("- ", "* ")):
+        plan_item = PLAN_ITEM.match(raw_line) if is_plan else None
+        if plan_item is not None or (not is_plan and line.startswith(("- ", "* "))):
             flush_item()
             current_item = {
-                "text": _inline_plain(line[2:]),
+                "text": _inline_plain(plan_item["text"] if plan_item is not None else line[2:]),
                 "details": [],
                 "source_label": "",
                 "source_url": "",
+                "plan_line": index if plan_item is not None else None,
+                "completed": plan_item is not None and plan_item["status"] in ("x", "X"),
             }
             continue
         text = _inline_plain(line)

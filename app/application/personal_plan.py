@@ -15,6 +15,10 @@ from app.core.config import PROJECT_ROOT, configured_data_root, external_path
 PRIVATE_SECTION_MARKER = "<!-- private -->"
 _TIMELINE_PREFIXES = ("ongoing goals", "course options", "planning notes", "timeline", "milestones")
 _TIMELINE_PERIOD = re.compile(r"(?:(?:spring|summer|fall|autumn|winter)\s+)?[0-9]{4}\b", re.IGNORECASE)
+PLAN_ITEM = re.compile(
+    r"^[ \t]*(?:[-*+]|[0-9]+[.)])[ \t]+"
+    r"(?:\[(?P<status>[ xX])\][ \t]+)?(?P<text>\S.*)$"
+)
 
 
 def personal_plan_path() -> Path:
@@ -29,6 +33,7 @@ class EditablePlanSection:
     title: str
     body: str
     private: bool = False
+    body_start: int = 0
 
 
 class PersonalPlan:
@@ -43,17 +48,27 @@ class PersonalPlan:
 
     def save(self, content: str, revision: str) -> None:
         content = self._compact_spacing(content)
+        self._validate_size(content)
+        with self._lock:
+            self._write(content, self._read_revision(revision))
+
+    @staticmethod
+    def _validate_size(content: str) -> None:
         if not content.strip() or len(content.encode("utf-8")) > 100_000:
             raise ValueError("Enter a plan between 1 and 100,000 bytes.")
-        with self._lock:
-            previous, current_revision = self.read()
-            if revision != current_revision:
-                raise ValueError("The plan changed since you opened it. Copy your edits, then reload before saving.")
-            self.path.parent.mkdir(parents=True, exist_ok=True)
-            self.path.with_suffix(".md.bak").write_text(previous, encoding="utf-8")
-            temporary = self.path.with_suffix(".md.tmp")
-            temporary.write_text(content, encoding="utf-8")
-            temporary.replace(self.path)
+
+    def _read_revision(self, revision: str) -> str:
+        content, current_revision = self.read()
+        if revision != current_revision:
+            raise ValueError("The plan changed since you opened it. Copy your edits, then reload before saving.")
+        return content
+
+    def _write(self, content: str, previous: str) -> None:
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        self.path.with_suffix(".md.bak").write_text(previous, encoding="utf-8")
+        temporary = self.path.with_suffix(".md.tmp")
+        temporary.write_text(content, encoding="utf-8")
+        temporary.replace(self.path)
 
     @staticmethod
     def _compact_spacing(content: str) -> str:
@@ -68,14 +83,44 @@ class PersonalPlan:
         sections = []
         for index, match in enumerate(matches):
             end = matches[index + 1].start() if index + 1 < len(matches) else len(content)
-            body = content[match.end():end].strip()
+            raw_body = content[match.end():end]
+            body = raw_body.lstrip()
+            body_start = end - len(body)
             private = body.startswith(PRIVATE_SECTION_MARKER)
             if private:
-                body = body[len(PRIVATE_SECTION_MARKER):].strip()
+                body = body[len(PRIVATE_SECTION_MARKER):].lstrip()
+                body_start = end - len(body)
             sections.append(
-                EditablePlanSection(index, match.group(1).strip(), body, private)
+                EditablePlanSection(index, match.group(1).strip(), body.rstrip(), private, body_start)
             )
         return tuple(sections)
+
+    def set_item_completed(self, index: int, line_index: int, completed: bool, revision: str) -> None:
+        with self._lock:
+            content = self._read_revision(revision)
+            sections = self.sections(content)
+            if not 0 <= index < len(sections):
+                raise ValueError("That plan section no longer exists. Reload and try again.")
+            section = sections[index]
+            lines = section.body.splitlines(keepends=True)
+            if not 0 <= line_index < len(lines):
+                raise ValueError("That plan item no longer exists. Reload and try again.")
+            item = PLAN_ITEM.match(lines[line_index].rstrip("\r\n"))
+            if item is None:
+                raise ValueError("Choose a list item to mark complete.")
+            status = item["status"]
+            if (status in ("x", "X")) == completed:
+                return
+            line_start = section.body_start + sum(len(line) for line in lines[:line_index])
+            # Change only the task marker so the rest of the Markdown stays intact.
+            if status is None:
+                position = line_start + item.start("text")
+                updated = content[:position] + "[x] " + content[position:]
+            else:
+                position = line_start + item.start("status")
+                updated = content[:position] + ("x" if completed else " ") + content[position + 1:]
+            self._validate_size(updated)
+            self._write(updated, content)
 
     def update_section(self, index: int, title: str, body: str, revision: str) -> None:
         title = title.strip()
@@ -85,9 +130,7 @@ class PersonalPlan:
         if len(body.encode("utf-8")) > 50_000:
             raise ValueError("Keep each section under 50,000 bytes.")
         with self._lock:
-            content, current_revision = self.read()
-            if revision != current_revision:
-                raise ValueError("The plan changed since you opened it. Copy your edits, then reload before saving.")
+            content = self._read_revision(revision)
             sections = list(self.sections(content))
             if index < 0 or index >= len(sections):
                 raise ValueError("That plan section no longer exists. Reload and try again.")

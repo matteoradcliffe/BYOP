@@ -266,12 +266,16 @@ label { display: grid; gap: .3rem; color: var(--muted); font-size: .8rem; font-w
 .plan-reveal-body { margin-top: 1rem; }
 .plan-reveal-body > .plan-section-editor { margin-bottom: 1rem; }
 .plan-reveal-body > .plan-section-editor > summary { text-align: left; }
-@media print { .plan-card-private, .plan-editor { display: none !important; } }
+@media print { .plan-card-private, .plan-editor, .plan-item-toggle { display: none !important; } }
 .plan-card-content > p { color: var(--muted); }
 .plan-group { margin-top: 1rem; padding: 1rem 1.05rem; border-radius: 12px; background: var(--surface-2); }
 .plan-group h3 { margin: 0 0 .55rem; color: var(--accent); font-size: .82rem; text-transform: uppercase; letter-spacing: .08em; }
 .plan-group p { margin: .4rem 0; color: var(--muted); }
-.plan-item-title { display: block; }
+.plan-item-row { display: flex; align-items: center; justify-content: space-between; gap: .65rem; }
+.plan-item-title { display: block; min-width: 0; overflow-wrap: anywhere; }
+.plan-item-toggle { flex: none; margin: 0; }
+.plan-item-toggle > button { min-height: 2.75rem; padding: .35rem .65rem; font-size: .82rem; }
+.plan-item-completed .plan-item-title { color: var(--muted); text-decoration: line-through; }
 .plan-item-detail { margin: .15rem 0 0 !important; color: var(--muted); font-size: .85rem; line-height: 1.45; }
 .plan-group-collapsible { padding: .75rem 1.05rem; }
 .plan-group-collapsible > summary { cursor: pointer; color: var(--accent); font-size: .85rem; font-weight: 750; }
